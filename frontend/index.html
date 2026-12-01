@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#060d10" />
+    <title>Microbe Colony · Laboratorio de Contención</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Sistema de diseño "Laboratorio de Bioseguridad":
+      //  - bio:   acento bioluminiscente principal de la interfaz
+      //  - slate: neutros oscuros con tinte verde-azulado (sustituye al slate por defecto)
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              display: ['"Chakra Petch"', 'Inter', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+            },
+            colors: {
+              bio: {
+                50: '#eafff5', 100: '#c9fde6', 200: '#9bf7cf', 300: '#86f7c5', 400: '#4cecaa',
+                500: '#1fd58e', 600: '#0b8f5f', 700: '#0a7550', 800: '#0b5c40', 900: '#0a4a35', 950: '#04281c'
+              },
+              slate: {
+                50: '#f3f7f8', 100: '#e3ecee', 200: '#c8d7db', 300: '#a3b8be', 400: '#81999f',
+                500: '#5f777e', 600: '#465c63', 700: '#33464c', 800: '#1f2f34', 850: '#172529',
+                900: '#101b1f', 950: '#081114'
+              }
+            }
+          }
+        }
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

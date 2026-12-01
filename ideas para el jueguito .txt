@@ -1,0 +1,25 @@
+Creador procedural de monstruos para los personajes de igual forma que se generan en https://headdds.alxxvine.com
+IA para que haya un chat con los personajes del juego
+Modo historia, donde existen mundos, cada mundo tiene una enfermedad asociada y cada enfermedad tiene ventaja y desventaja sobre otra, esto se tendra en cuenta mas tarde para los monstruos que vayan a la mision, los cuales son de un tipo de enfermedad
+Zona de campamento --> donde se encuentran todos nuestros recursos y tal
+Recursos: 
+	-Gemas, para comprar sobres de monstruos
+	-Recursos, para construir cosas dentro del campamento
+	-Comida/curaciones, para darle a los monstruos
+	-Monedas, para costear misiones perdidas y para comprar potenciadores de nivel, comida, recursos
+Misiones en las cuales se consigue: 
+	-Recursos si ganas
+	-Monedas si ganas
+	-Gemas 
+	-Siempre que superes un mundo te dan un sobre
+	-Comida/curaciones siempre
+	-Los monstruos conseguiran experiencia para subir de nivel
+
+Tienda donde gastar las monedas por todos los recursos y obtener sobres por gemas
+Inventario con todos los monstruos
+Cada carta de monstruo se podrá ver la experiencia que tiene por una barra de nivel que va subiendo, su nivel, su vida (que se pierde en las misiones), su fuerza y defensa. Se podrá iteractuar con el dandole potenciador de nivel para que en su proxima mision se multiplique la experiencia, curaciones, armas que suben el ataque y la defensa y mostraran la rareza del mosntruo mediante tipico borde de color 
+Las misiones tienen que tener una estadistica compleja que balancee todos los items que da, segun lo dificil que sea la mision(ira por mundos de juego), lo longeva que sea
+Tambien habra una especie de balanceo de monstruos, al principio del juego te daran a elegir entre 3 balanceados uno con cada tipo de enfermedad (los monstruos tienen enfermedades, asi como un pokemon es de tipo agua, pues el monstruo tiene el tipo definido por su enfermedad). Luego de elegir tu monstruo empiezas a jugar el juego con el primer mundo y asi iras desbloqueando gemas para mas mosntruos
+
+
+	

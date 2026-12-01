@@ -1,0 +1,303 @@
+// Prisma Schema - Gacha Incremental con Patógenos, Modo Historia, Campamento y Equipamiento (TFG)
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Rarity {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+
+enum DiseaseType {
+  VIRAL
+  BACTERIAL
+  FUNGAL
+}
+
+enum ItemType {
+  WEAPON
+  ARMOR
+  ACCESSORY
+}
+
+enum BuildingType {
+  INFIRMARY
+  BIO_EXTRACTOR
+  TRAINING_DOJO
+  COMMAND_POST
+}
+
+model User {
+  id               String             @id @default(uuid())
+  username         String             @unique
+  passwordHash     String             @map("password_hash")
+  coins            Int                @default(1000)
+  gems             Int                @default(100)
+  campResources    Int                @default(50) @map("camp_resources")
+  foodHeals        Int                @default(5) @map("food_heals")
+  expBoosters      Int                @default(2) @map("exp_boosters")
+  freePacks        Int                @default(0) @map("free_packs") // Sobres gratis ganados en mundos
+  hasStarterChosen Boolean            @default(false) @map("has_starter_chosen")
+  pityCounter      Int                @default(0) @map("pity_counter") // Tiradas sin Legendario
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  inventory        UserInventory[]
+  expeditions      ActiveExpedition[]
+  worldProgress    UserWorldProgress[]
+  items            UserItem[]
+  buildings        UserBuilding[]
+  chatMessages     ChatMessage[]
+  tacticalBattles  TacticalBattle[]
+  missionProgress  UserMissionProgress[]
+
+  @@map("users")
+}
+
+model CharacterCatalog {
+  id              String          @id @default(uuid())
+  name            String          @unique
+  rarity          Rarity
+  diseaseType     DiseaseType     @default(VIRAL) @map("disease_type")
+  description     String?
+  weight          Int             @default(100)
+  baseAttack      Int             @map("base_attack")
+  baseDefense     Int             @map("base_defense")
+  baseSpeed       Int             @map("base_speed")
+  maxHp           Int             @default(100) @map("max_hp")
+  isStarterOption Boolean         @default(false) @map("is_starter_option")
+  createdAt       DateTime        @default(now()) @map("created_at")
+
+  userUnits       UserInventory[]
+
+  @@map("characters_catalog")
+}
+
+model UserInventory {
+  id                       String           @id @default(uuid())
+  userId                   String           @map("user_id")
+  characterId              String           @map("character_id")
+  level                    Int              @default(1)
+  experience               Int              @default(0)
+  currentHp                Int              @default(100) @map("current_hp")
+  maxHp                    Int              @default(100) @map("max_hp")
+  expMultiplierNextMission Float            @default(1.0) @map("exp_multiplier_next_mission")
+  duplicates               Int              @default(0)
+  isBusy                   Boolean          @default(false) @map("is_busy")
+  seed                     String           @default(uuid()) // Semilla para generación procedural de avatar
+  obtainedAt               DateTime         @default(now()) @map("obtained_at")
+
+  user                     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character                CharacterCatalog @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  equippedItems            UserItem[]
+  chatMessages             ChatMessage[]
+
+  @@map("user_inventory")
+}
+
+model World {
+  id          String              @id @default(uuid())
+  name        String              @unique
+  description String
+  diseaseType DiseaseType         @map("disease_type")
+  order       Int                 @unique
+  mapKey      String              @default("") @map("map_key") // continente en el mapa mundial
+  isSecret    Boolean             @default(false) @map("is_secret")
+  missions    Mission[]
+  progress    UserWorldProgress[]
+
+  @@map("worlds")
+}
+
+model Mission {
+  id               String             @id @default(uuid())
+  worldId          String?            @map("world_id")
+  title            String
+  description      String?
+  order            Int                @default(1)
+  difficulty       String
+  enemyName        String             @default("Entidad Patógena") @map("enemy_name")
+  enemyDiseaseType DiseaseType        @default(VIRAL) @map("enemy_disease_type")
+  enemyHp          Int                @default(100) @map("enemy_hp")
+  enemyAttack      Int                @default(30) @map("enemy_attack")
+  enemyDefense     Int                @default(20) @map("enemy_defense")
+  enemySpeed       Int                @default(30) @map("enemy_speed")
+  durationSeconds  Int                @map("duration_seconds")
+  rewardCoins      Int                @map("reward_coins")
+  rewardGems       Int                @default(0) @map("reward_gems")
+  rewardResources  Int                @default(0) @map("reward_resources")
+  rewardFood       Int                @default(1) @map("reward_food")
+  rewardExp        Int                @default(40) @map("reward_exp")
+  isBoss           Boolean            @default(false) @map("is_boss")
+  // Mapa mundial: cada misión es una provincia del continente
+  regionKey        String             @default("") @map("region_key")
+  mapX             Float              @default(0) @map("map_x")
+  mapY             Float              @default(0) @map("map_y")
+  links            String             @default("[]") // JSON con las regionKey vecinas
+  isEntry          Boolean            @default(false) @map("is_entry") // puerta de entrada al continente
+  // Médico rival (enemyHp = PV, enemyAttack = daño, enemyDefense = dosis máximas)
+  personality      String             @default("calculating")
+  bossSkill        String             @default("none") @map("boss_skill")
+  createdAt        DateTime           @default(now()) @map("created_at")
+
+  world            World?             @relation(fields: [worldId], references: [id], onDelete: Cascade)
+  expeditions      ActiveExpedition[]
+  tacticalBattles  TacticalBattle[]
+  progress         UserMissionProgress[]
+
+  @@map("missions")
+}
+
+model UserWorldProgress {
+  id                  String   @id @default(uuid())
+  userId              String   @map("user_id")
+  worldId             String   @map("world_id")
+  completed           Boolean  @default(false)
+  currentMissionOrder Int      @default(1) @map("current_mission_order")
+  unlocked            Boolean  @default(false)
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  world               World    @relation(fields: [worldId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, worldId])
+  @@map("user_world_progress")
+}
+
+// Provincias infectadas por cada jugador
+model UserMissionProgress {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  missionId   String   @map("mission_id")
+  infectedBy  String   @default("VIRAL") @map("infected_by") // cepa del monstruo que la conquistó
+  bestRounds  Int?     @map("best_rounds")
+  completedAt DateTime @default(now()) @map("completed_at")
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission     Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, missionId])
+  @@map("user_mission_progress")
+}
+
+model ActiveExpedition {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  missionId      String    @map("mission_id")
+  assignedUnitId String?   @map("assigned_unit_id") // Compatibilidad previa (primera unidad)
+  unitIds        String    @default("") @map("unit_ids") // JSON array de string unitIds (hasta 3 unidades)
+  startTime      DateTime  @default(now()) @map("start_time")
+  endTime        DateTime  @map("end_time")
+  claimed        Boolean   @default(false)
+  wasVictory     Boolean?  @map("was_victory")
+  battleLog      String?   @map("battle_log") // Registro JSON detallado de turnos para animación en frontend
+  claimedRewards String?   @map("claimed_rewards") // JSON resumen de premios cobrados
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission        Mission   @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@map("active_expeditions")
+}
+
+// Combate táctico por turnos dirigido por el jugador.
+// El estado completo (vida, ATP, cola de turnos, intención enemiga...) se guarda en JSON
+// para poder reanudar la partida y para que el servidor sea la única autoridad.
+model TacticalBattle {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  missionId String   @map("mission_id")
+  unitIds   String   @map("unit_ids") // JSON array con las unidades desplegadas
+  status    String   @default("ACTIVE") // ACTIVE | VICTORY | DEFEAT | FLED
+  state     String // JSON del estado del motor táctico
+  result    String? // JSON del resumen final (recompensas, unidades actualizadas)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("tactical_battles")
+}
+
+model ItemCatalog {
+  id             String     @id @default(uuid())
+  name           String     @unique
+  type           ItemType   @default(WEAPON)
+  rarity         Rarity     @default(COMMON)
+  bonusAttack    Int        @default(0) @map("bonus_attack")
+  bonusDefense   Int        @default(0) @map("bonus_defense")
+  bonusHp        Int        @default(0) @map("bonus_hp")
+  priceCoins     Int        @default(300) @map("price_coins")
+  priceResources Int        @default(40) @map("price_resources")
+  description    String?
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  userItems      UserItem[]
+
+  @@map("items_catalog")
+}
+
+model UserItem {
+  id               String         @id @default(uuid())
+  userId           String         @map("user_id")
+  itemId           String         @map("item_id")
+  equippedToUnitId String?        @map("equipped_to_unit_id")
+  obtainedAt       DateTime       @default(now()) @map("obtained_at")
+
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item             ItemCatalog    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  equippedToUnit   UserInventory? @relation(fields: [equippedToUnitId], references: [id], onDelete: SetNull)
+
+  @@map("user_items")
+}
+
+model BuildingCatalog {
+  id                String         @id @default(uuid())
+  name              String         @unique
+  type              BuildingType   @unique
+  description       String
+  baseCostResources Int            @map("base_cost_resources")
+  baseCostCoins     Int            @map("base_cost_coins")
+  maxLevel          Int            @default(10) @map("max_level")
+
+  userBuildings     UserBuilding[]
+
+  @@map("buildings_catalog")
+}
+
+model UserBuilding {
+  id              String          @id @default(uuid())
+  userId          String          @map("user_id")
+  buildingId      String          @map("building_id")
+  level           Int             @default(1)
+  lastCollectedAt DateTime        @default(now()) @map("last_collected_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  building        BuildingCatalog @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, buildingId])
+  @@map("user_buildings")
+}
+
+model ChatMessage {
+  id        String        @id @default(uuid())
+  userId    String        @map("user_id")
+  unitId    String        @map("unit_id")
+  sender    String        @map("sender") // "USER" | "MONSTER"
+  content   String
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit      UserInventory @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@map("chat_messages")
+}

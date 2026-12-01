@@ -1,0 +1,110 @@
+# Microbe Colony: Gacha Incremental, Warfare & Campamento - Proyecto TFG
+
+Este proyecto implementa la arquitectura y código base para una aplicación web Full-Stack centrada en un **Sistema Gacha Incremental de Patógenos Biológicos, Combates Celulares Simulados y Gestión de Campamento**. Ha sido diseñado bajo estándares de alta calidad técnica orientados a un **Trabajo de Fin de Grado (TFG)** en Ingeniería Informática.
+
+---
+
+## 🛠️ Stack Tecnológico
+
+- **Frontend**: React 18 (Vite) + TypeScript + Tailwind CSS (SPA Dashboard).
+- **Backend**: Node.js + Express + TypeScript (API RESTful).
+- **Base de Datos**: PostgreSQL con **Prisma ORM**.
+- **Generación Procedural**: Motor vectorial SVG determinista por semillas para renderizado de avatares (estilo *headdds*).
+- **Inteligencia Artificial**: Integración con **Gemini API** para conversación interactiva con la personalidad de cada patógeno.
+- **Seguridad**: Autenticación JWT + Hasheado Bcrypt de contraseñas.
+- **Transaccionalidad**: Prisma Interactive Transactions (`$transaction`) para consistencia ACID.
+- **Despliegue**: Orquestación en contenedores Docker y Docker Compose (`db`, `backend`, `frontend`).
+
+---
+
+## 🦠 Mecánicas y Lógica de Negocio Implementadas
+
+### 1. Sistema de Afinidad de Patógenos (Ventaja Elemental)
+Círculo de efectividad biológica con multiplicador de daño x1.5 / x0.7:
+- **VIRAL** vence a **FÚNGICO** (infiltración y lisis celular).
+- **FÚNGICO** vence a **BACTERIANO** (secreción de micotoxinas y antibióticos).
+- **BACTERIANO** vence a **VIRAL** (pared celular de peptidoglicano y bloqueo de fagos).
+
+### 2. Modo Historia y Mundos Celulares
+- Mapeado por mundos temáticos:
+  - **Mundo 1: Cripta Pulmonar (Viral)**
+  - **Mundo 2: Ciénaga Micótica (Fúngica)**
+  - **Mundo 3: Necrópolis Celular (Bacteriana)**
+- Cada mundo cuenta con etapas progresivas y culmina en un **Jefe de Mundo**.
+- Al derrotar al Jefe de Mundo se desbloquea el siguiente mundo y se otorga **1 Sobre de Monstruo Gratis** al jugador.
+
+### 3. Combate Táctico por Turnos (dirigido por el jugador)
+- Al desplegar un escuadrón se elige entre **Combatir ahora** (táctico) o **Expedición automática** (simulación con tiempo de espera).
+- En cada turno el monstruo activo elige: **Atacar** (+1 ATP), **Habilidad de tipo** (3 ATP), **Defender** (½ daño, +2 ATP) o **Suero** (gasta una curación del inventario, máx. 2 por combate).
+  - Viral — *Replicación vírica*: dos golpes e infección que daña durante 3 turnos.
+  - Bacteriano — *Biopelícula*: escudo para todo el equipo y provoca al enemigo.
+  - Fúngico — *Nube de esporas*: cura al equipo y debilita el ataque enemigo.
+- El enemigo **anuncia su próxima acción** (objetivo y daño estimado, o un *brote* que golpea a todos cada 3 acciones); los jefes se enfurecen por debajo del 35% de vida.
+- Autoridad del servidor: el estado se guarda en `TacticalBattle`, cada acción se valida en `tacticalEngine.ts` (lógica pura) y la partida puede reanudarse si se cierra la ventana.
+
+### 3b. Simulador Visual de Combates Automáticos
+- Despliegue de escuadrones tácticos de **1 a 3 monstruos**.
+- Simulación determinista en servidor con cálculo de iniciativa por velocidad, golpes críticos, ventajas de tipo y absorción de defensa.
+- Visor interactivo en frontend con barras de vida animadas, selector de velocidad (1x, 2x, 4x, saltar), narrativa de cada turno y pantalla de victoria/derrota.
+
+### 4. Zona de Campamento e Instalaciones
+- Cuatro instalaciones construibles y mejorables con materiales y monedas:
+  - **Enfermería Bio-Regenerativa**: producción pasiva de raciones medicinales.
+  - **Extractor de Biomasa**: acumulación continua de monedas y recursos de campamento.
+  - **Incubadora de Entrenamiento**: potenciador de experiencia de expediciones.
+  - **Torre de Mando**: optimización de despliegues.
+
+### 5. Generador Procedural de Criaturas (SVG Vectorial)
+- Cada monstruo posee una semilla determinista (`seed`) que genera su anatomía según el tipo de patógeno:
+  - **Viral**: coronavirus con espículas, bacteriófago o virión espinoso.
+  - **Bacteriano**: bacilo con flagelos, coco con pili o cadena de estreptococos.
+  - **Fúngico**: seta moteada, bejín que libera esporas o moho con hifas.
+- Ojos (1–3, redondos, de reptil, luminosos, somnolientos…), boca, orgánulos internos y paleta también salen de la semilla. La rareza añade aura, partículas orbitando (Épico) y halo dorado (Legendario).
+- Al ser SVG + CSS no consume contextos WebGL, así que se pueden pintar cientos de avatares a la vez.
+- Galería de desarrollo sin backend en `http://localhost:5173/#galeria` (incluye un combate de demostración).
+
+### Sistema visual
+- Temática de **laboratorio de bioseguridad**: fondo de tejido hexagonal, paneles tipo portaobjetos y acento verde bioluminiscente.
+- Colores únicos por tipo definidos en `frontend/src/theme.ts` (Viral carmesí, Bacteriano cian, Fúngico violeta) y componentes compartidos en `frontend/src/components/ui.tsx`.
+- La base es una **colonia isométrica en SVG** (falso 3D estilo juego de construir base) con edificios de laboratorio (módulos, biorreactores, cristal y metal) de contorno grueso y acentos bioluminiscentes. Los monstruos del jugador pasean por ella.
+- **Evolución visual**: cada instalación cambia de forma en 4 fases según su nivel (Brote 1-2, Cultivo 3-5, Colonia 6-8, Ápice 9-10) y la colonia entera crece en 4 etapas según la suma de niveles (la isla se amplía y aparecen cristales, valla de hifas, farolas, árboles-hongo…). Previsualización sin backend en `/#galeria`.
+
+### 6. Chat con Inteligencia Artificial (Gemini)
+- Endpoint dedicado `POST /api/v1/chat/:unitId/send`.
+- Adapta la personalidad del monstruo a su tipo de patógeno, rareza, nivel de experiencia y estado de salud actual.
+
+### 7. Armería y Equipamiento
+- Armas y armaduras equipables (+ATQ, +DEF, +HP) comprables en el mercado con monedas y materiales de campamento.
+
+---
+
+## 🚀 Despliegue y Ejecución
+
+### Opción A: Despliegue Completo con Docker Compose (Recomendado)
+
+```bash
+docker compose up --build -d
+```
+- **Frontend SPA**: `http://localhost` (Puerto 80)
+- **Backend API**: `http://localhost:4000/api/v1`
+- **Base de Datos PostgreSQL**: `localhost:5433` (internamente en `db:5432`)
+
+### Opción B: Ejecución en Desarrollo Local
+
+1. **Backend**:
+   ```bash
+   cd backend
+   npm install
+   npx prisma generate
+   npx prisma db push
+   npx prisma db seed
+   npm run dev
+   ```
+
+2. **Frontend**:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Accede a `http://localhost:5173`.

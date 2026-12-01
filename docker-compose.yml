@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # 1. Base de Datos Relacional PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: gacha_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: gacha_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gacha_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Servidor Backend REST API (Node.js + Express + Prisma)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gacha_backend_api
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      DATABASE_URL: "postgresql://postgres:postgres@db:5432/gacha_db?schema=public"
+      JWT_SECRET: "super-secret-jwt-key-tfg-2026-docker"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 3. Cliente Frontend SPA (React + Vite + Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: gacha_frontend_spa
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
