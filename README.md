@@ -19,6 +19,27 @@ Este proyecto implementa la arquitectura y código base para una aplicación web
 
 ---
 
+## 🏗️ Arquitectura y documentación
+
+```mermaid
+flowchart LR
+  SPA["SPA React"] -- "HTTP/JSON" --> NGINX["nginx :80"]
+  NGINX -- "/api/*" --> API["API Express<br/>rutas → controladores → servicios"]
+  API --> PURE["Lógica pura<br/>combate · gacha · recompensas"]
+  API -- "Prisma" --> DB[("PostgreSQL")]
+  API -- "chat" --> GEM["Gemini"]
+```
+
+| Documento | Contenido |
+|-----------|-----------|
+| [docs/arquitectura.md](docs/arquitectura.md) | Componentes, capas del backend y diagramas de secuencia (turno de combate e invocación del gacha). |
+| [docs/modelo-datos.md](docs/modelo-datos.md) | Diagrama entidad-relación, tablas y enumerados, **generado desde `schema.prisma`** con `npm run docs:er`. |
+| **Swagger UI** en `http://localhost/api/docs` | Documentación interactiva de los 28 endpoints (OpenAPI 3.0) con opción de probarlos. JSON en `/api/docs/openapi.json`. |
+
+Un test comprueba que la especificación OpenAPI y las rutas de Express coinciden, y otro que el diagrama ER está al día con el esquema.
+
+---
+
 ## 🦠 Mecánicas y Lógica de Negocio Implementadas
 
 ### 1. Sistema de Afinidad de Patógenos (Ventaja Elemental)
@@ -105,7 +126,8 @@ cp .env.example .env   # y rellena JWT_SECRET (obligatorio) y GEMINI_API_KEY (op
 docker compose up --build -d
 ```
 - **Frontend SPA**: `http://localhost` (Puerto 80)
-- **Backend API**: `http://localhost:4000/api/v1`
+- **Backend API**: `http://localhost/api/v1` (a través de nginx; también `http://localhost:4000/api/v1` desde la propia máquina)
+- **Documentación de la API (Swagger UI)**: `http://localhost/api/docs`
 - **Base de Datos PostgreSQL**: `localhost:5433` (internamente en `db:5432`)
 
 **Persistencia de datos.** Al arrancar, el backend aplica las migraciones pendientes (`prisma migrate deploy`) y ejecuta el seed, que solo carga datos si la base de datos está vacía. Las cuentas y el progreso se conservan entre reinicios en el volumen `pgdata`.
@@ -152,7 +174,7 @@ Docker y el CI aplican las migraciones con `prisma migrate deploy`. Además, el 
 
 | Tipo | Comando (en `backend/`) | Qué cubre |
 |------|------|-----------|
-| Unitarias | `npm test` | Motor de combate Contagio, curva de EXP y recompensas, RNG del gacha (soft/hard pity), fórmulas del campamento y middleware JWT. No necesitan base de datos. |
+| Unitarias | `npm test` | Motor de combate Contagio, curva de EXP y recompensas, RNG del gacha (soft/hard pity), fórmulas del campamento, middleware JWT, filtrado de errores y sincronización de la documentación (OpenAPI y diagrama ER). No necesitan base de datos. |
 | Integración | `npm run test:integration` | API REST real contra PostgreSQL: registro/login, rutas protegidas, selección de starter, invocaciones y medidas de seguridad (cabeceras, CORS, límites, validación y errores). Requieren `DATABASE_URL` con el seed cargado y solo borran los usuarios que crean. |
 | Tipos | `npm run typecheck` | Compilación estricta de `src/` y `test/`. |
 

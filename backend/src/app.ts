@@ -2,7 +2,9 @@ import './lib/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import apiRouter from './routes/api';
+import { openApiSpec } from './docs/openapi';
 import { getCorsOrigins, getTrustProxy } from './lib/config';
 import { createRateLimiters, DEFAULT_RATE_LIMITS, errorHandler, notFoundHandler, RateLimitOptions } from './middlewares/security';
 
@@ -37,6 +39,10 @@ export function createApp(options: AppOptions = {}) {
   app.post('/api/v1/chat/:unitId/send', limiters.chat);
 
   app.use('/api/v1', apiRouter);
+
+  // Documentación interactiva de la API (Swagger UI) y especificación OpenAPI en JSON
+  app.get('/api/docs/openapi.json', (req, res) => res.json(openApiSpec));
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, { customSiteTitle: 'Microbe Colony API' }));
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);
