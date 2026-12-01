@@ -15,7 +15,8 @@
     "test": "node -r ts-node/register/transpile-only --test test/*.test.ts",
     "balance": "node -r ts-node/register/transpile-only test/balanceTable.ts",
     "test:integration": "node -r ts-node/register/transpile-only --test --test-concurrency=1 test/integration/*.test.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "prisma:deploy": "prisma migrate deploy"
   },
   "prisma": {
     "seed": "node dist/prisma/seed.js"

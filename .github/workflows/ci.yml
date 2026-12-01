@@ -53,10 +53,12 @@ jobs:
         run: npm test
       - name: Compilación
         run: npm run build
-      - name: Preparar base de datos de pruebas
-        run: |
-          npx prisma db push --skip-generate
-          node dist/prisma/seed.js
+      - name: Aplicar migraciones
+        run: npx prisma migrate deploy
+      - name: Comprobar que las migraciones reflejan schema.prisma
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - name: Cargar datos iniciales
+        run: node dist/prisma/seed.js
       - name: Tests de integración de la API
         run: npm run test:integration
 

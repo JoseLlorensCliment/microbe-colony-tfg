@@ -92,9 +92,9 @@ docker compose up --build -d
 - **Backend API**: `http://localhost:4000/api/v1`
 - **Base de Datos PostgreSQL**: `localhost:5433` (internamente en `db:5432`)
 
-**Persistencia de datos.** Al arrancar, el backend sincroniza el esquema con `prisma db push` (sin `--accept-data-loss`) y ejecuta el seed, que solo carga datos si la base de datos está vacía. Las cuentas y el progreso se conservan entre reinicios en el volumen `pgdata`.
+**Persistencia de datos.** Al arrancar, el backend aplica las migraciones pendientes (`prisma migrate deploy`) y ejecuta el seed, que solo carga datos si la base de datos está vacía. Las cuentas y el progreso se conservan entre reinicios en el volumen `pgdata`.
 
-- **Tras cambiar el código o el esquema**, reconstruye las imágenes con `docker compose up --build -d`. Si un cambio de esquema implicara borrar columnas o tablas con datos, el contenedor se detiene con un error en lugar de borrarlas.
+- **Tras cambiar el código o el esquema**, reconstruye las imágenes con `docker compose up --build -d`. Se aplicarán solo las migraciones nuevas.
 - **Tras cambiar el mapa del modo historia** (`prisma/storyData.ts`): `docker compose exec backend node dist/prisma/resetStory.js`. Regenera mundos y misiones y reinicia solo el progreso de historia.
 - **Reinicio completo de la base de datos** (borra usuarios): `docker compose run --rm -e SEED_RESET=true backend sh -c "npx prisma db seed"`.
 
@@ -105,8 +105,8 @@ docker compose up --build -d
    cd backend
    npm install
    npx prisma generate
-   npx prisma db push
-   npx prisma db seed
+   npx prisma migrate deploy
+   npm run build && npx prisma db seed
    npm run dev
    ```
 
@@ -117,6 +117,18 @@ docker compose up --build -d
    npm run dev
    ```
    Accede a `http://localhost:5173`.
+
+### Cambios en el esquema de la base de datos (migraciones)
+
+El esquema evoluciona mediante **migraciones versionadas** en `backend/prisma/migrations/` (la primera, `0_init`, crea el esquema completo). Para modificarlo:
+
+1. Edita `backend/prisma/schema.prisma`.
+2. Genera la migración contra tu base de datos local: `npm run prisma:migrate -- --name descripcion_del_cambio`.
+3. Revisa el SQL generado y súbelo al repositorio junto con el cambio del esquema.
+
+Docker y el CI aplican las migraciones con `prisma migrate deploy`. Además, el CI comprueba que las migraciones reproducen exactamente `schema.prisma`, así que falla si se cambia el esquema sin crear su migración.
+
+> Una base de datos creada antes de existir las migraciones (con `db push`) se adopta una sola vez, tras comprobar con `npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma` que no hay diferencias, mediante `npx prisma migrate resolve --applied 0_init`.
 
 ---
 

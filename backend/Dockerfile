@@ -37,7 +37,6 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 EXPOSE 4000
 
 # Al arrancar:
-#  1. Sincroniza el esquema SIN --accept-data-loss: si un cambio de esquema implicara borrar
-#     columnas o tablas con datos, el contenedor se detiene con un error en lugar de borrarlas.
+#  1. Aplica las migraciones versionadas de prisma/migrations que aún no estén aplicadas.
 #  2. Ejecuta el seed, que solo carga datos si la base de datos está vacía (SEED_RESET=true fuerza el reinicio).
-CMD ["sh", "-c", "npx prisma db push --skip-generate && npx prisma db seed && node dist/src/index.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && node dist/src/index.js"]
