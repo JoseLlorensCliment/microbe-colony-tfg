@@ -110,6 +110,11 @@ Círculo de efectividad biológica con multiplicador de daño x1.5 / x0.7:
 - **Primeros pasos**: seis misiones de introducción (infectar una provincia, abrir un sobre, mejorar un edificio, equipar un objeto, hablar con un monstruo…) que **se deducen del estado real del jugador**, sin registrar eventos. Cada paso lleva a su sección y completarlos todos da **100 gemas** una sola vez.
 - Lógica pura en `services/dailyReward.ts` y `services/onboarding.ts`; los cobros usan actualizaciones condicionales para no pagarse dos veces.
 
+### 10. Clasificación y perfiles
+- Tres clasificaciones: **Infección** (provincias infectadas), **Colección** (especímenes distintos) y **Poder** (suma de niveles). Se muestran los 10 primeros y siempre la posición del propio jugador.
+- Se calculan en una sola consulta con la función de ventana **`RANK() OVER (ORDER BY value DESC)`** de PostgreSQL, así que los empates comparten puesto. La métrica se elige de una lista blanca de fragmentos SQL fijos, sin interpolar texto del usuario.
+- **Perfil público** (desde el ranking o el avatar de la cabecera): provincias, continentes, colección, legendarios, estrellas, racha, cepa favorita, los 3 mejores especímenes y el puesto en cada clasificación. Nunca muestra recursos ni identificadores internos.
+
 ---
 
 ## 🔒 Seguridad del backend

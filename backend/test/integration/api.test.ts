@@ -35,7 +35,8 @@ async function register() {
 }
 
 before(async () => {
-  server = createApp().listen(0);
+  // Los límites de peticiones se prueban en security.test.ts; aquí se registran muchos jugadores
+  server = createApp({ rateLimits: { registrationsPerHour: 10_000, apiPerMinute: 10_000 } }).listen(0);
   await new Promise<void>((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -308,4 +309,76 @@ test('primeros pasos: el premio solo se cobra una vez y con todo completado', as
 
   assert.equal((await call('POST', '/onboarding/claim', undefined, token)).status, 400);
   assert.equal((await call('GET', '/onboarding', undefined, token)).body.data.rewardClaimed, true);
+});
+
+/** Infecta `n` provincias para un jugador (estado equivalente a haberlas conquistado) */
+async function conquer(username: string, n: number) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { username } });
+  const missions = await prisma.mission.findMany({ take: n, orderBy: { id: 'asc' } });
+  await prisma.userMissionProgress.createMany({ data: missions.map((m) => ({ userId: user.id, missionId: m.id })) });
+}
+
+test('ranking de infección: orden, empates con el mismo puesto y posición propia', async () => {
+  const a = await playerWithUnit();
+  const b = await playerWithUnit();
+  const c = await playerWithUnit();
+  await conquer(a.username, 39);
+  await conquer(b.username, 38);
+  await conquer(c.username, 38);
+
+  const res = await call('GET', '/leaderboard?metric=infection&limit=50', undefined, a.token);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const board = res.body.data;
+  const pos = (u: string) => board.entries.find((e: any) => e.username === u)?.position;
+
+  assert.ok(pos(a.username) < pos(b.username), 'más provincias, mejor puesto');
+  assert.equal(pos(b.username), pos(c.username), 'los empates comparten puesto');
+  assert.equal(board.me.username, a.username);
+  assert.equal(board.me.isMe, true);
+  assert.equal(board.me.value, 39);
+  const positions = board.entries.map((e: any) => e.position);
+  assert.deepEqual(positions, [...positions].sort((x: number, y: number) => x - y), 'ordenadas por puesto');
+});
+
+test('el ranking incluye la posición propia aunque quede fuera del top', async () => {
+  const { token, username } = await playerWithUnit();
+  const res = await call('GET', '/leaderboard?metric=infection&limit=1', undefined, token);
+  assert.equal(res.body.data.entries.length, 1);
+  assert.equal(res.body.data.me.username, username);
+});
+
+test('una clasificación desconocida responde 400', async () => {
+  const { token } = await playerWithUnit();
+  const res = await call('GET', '/leaderboard?metric=coins', undefined, token);
+  assert.equal(res.status, 400);
+});
+
+test('el perfil público muestra progreso y colección pero nunca recursos', async () => {
+  const { token, username, unitId } = await playerWithUnit();
+  await conquer(username, 2);
+  await prisma.userInventory.update({ where: { id: unitId }, data: { level: 7, stars: 2 } });
+
+  const other = await register();
+  const res = await call('GET', `/players/${username}`, undefined, other.token);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const p = res.body.data;
+  assert.equal(p.username, username);
+  assert.equal(p.stats.provinces, 2);
+  assert.equal(p.stats.collection, 1);
+  assert.equal(p.stats.totalStars, 2);
+  assert.equal(p.topUnits[0].level, 7);
+  assert.ok(p.rankings.infection.position >= 1);
+
+  const serialized = JSON.stringify(p);
+  for (const secret of ['coins', 'gems', 'passwordHash', 'password_hash', 'campResources', 'foodHeals', '"id"']) {
+    assert.ok(!serialized.includes(secret), `el perfil no debe incluir ${secret}`);
+  }
+  assert.equal((await call('GET', `/players/${username}`, undefined, token)).status, 200);
+});
+
+test('un jugador inexistente o sin starter responde 404', async () => {
+  const { token } = await playerWithUnit();
+  assert.equal((await call('GET', '/players/no_existe_este_jugador', undefined, token)).status, 404);
+  const noStarter = await register();
+  assert.equal((await call('GET', `/players/${noStarter.username}`, undefined, token)).status, 404);
 });

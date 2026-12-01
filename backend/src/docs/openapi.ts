@@ -48,7 +48,8 @@ export const openApiSpec = {
     { name: 'Equipamiento', description: 'Armas, armaduras y accesorios' },
     { name: 'Chat IA', description: 'Conversación con los monstruos mediante Gemini' },
     { name: 'Tienda' },
-    { name: 'Retención', description: 'Recompensa diaria con racha y misiones de primeros pasos' }
+    { name: 'Retención', description: 'Recompensa diaria con racha y misiones de primeros pasos' },
+    { name: 'Comunidad', description: 'Clasificaciones y perfiles públicos de jugadores' }
   ],
   components: {
     securitySchemes: {
@@ -181,6 +182,63 @@ export const openApiSpec = {
           allDone: { type: 'boolean' },
           rewardGems: { type: 'integer', example: 100 },
           rewardClaimed: { type: 'boolean' }
+        }
+      },
+      EntradaRanking: {
+        type: 'object',
+        properties: {
+          position: { type: 'integer', description: 'Puesto (los empates comparten puesto)' },
+          username: { type: 'string' },
+          value: { type: 'integer' },
+          isMe: { type: 'boolean' }
+        }
+      },
+      PerfilPublico: {
+        type: 'object',
+        description: 'Solo progreso y colección: nunca incluye recursos ni identificadores internos',
+        properties: {
+          username: { type: 'string' },
+          memberSince: { type: 'string', format: 'date-time' },
+          dailyStreak: { type: 'integer' },
+          stats: {
+            type: 'object',
+            properties: {
+              provinces: { type: 'integer' },
+              totalProvinces: { type: 'integer' },
+              continents: { type: 'integer' },
+              totalContinents: { type: 'integer' },
+              collection: { type: 'integer' },
+              catalogSize: { type: 'integer' },
+              legendaries: { type: 'integer' },
+              totalStars: { type: 'integer' },
+              totalLevels: { type: 'integer' },
+              favoriteType: { ...ref('DiseaseType'), nullable: true }
+            }
+          },
+          topUnits: {
+            type: 'array',
+            maxItems: 3,
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                rarity: ref('Rarity'),
+                diseaseType: ref('DiseaseType'),
+                level: { type: 'integer' },
+                stars: { type: 'integer' },
+                seed: { type: 'string' }
+              }
+            }
+          },
+          rankings: {
+            type: 'object',
+            properties: Object.fromEntries(
+              ['infection', 'collection', 'power'].map((m) => [
+                m,
+                { type: 'object', nullable: true, properties: { position: { type: 'integer' }, value: { type: 'integer' } } }
+              ])
+            )
+          }
         }
       },
       Invocacion: {
@@ -602,6 +660,48 @@ export const openApiSpec = {
           400: err('Faltan pasos por completar o ya se cobró'),
           ...authErrors
         }
+      }
+    },
+    '/leaderboard': {
+      get: {
+        tags: ['Comunidad'],
+        summary: 'Clasificación de jugadores',
+        description:
+          'Calculada con RANK() en PostgreSQL. Métricas: infection (provincias infectadas), collection (especímenes distintos) ' +
+          'y power (suma de niveles). Incluye siempre la posición del jugador aunque quede fuera del top.',
+        security: secured,
+        parameters: [
+          { name: 'metric', in: 'query', schema: { type: 'string', enum: ['infection', 'collection', 'power'], default: 'infection' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 } }
+        ],
+        responses: {
+          200: ok(
+            'Clasificación',
+            envelope({
+              type: 'object',
+              properties: {
+                metric: { type: 'string' },
+                label: { type: 'string' },
+                unit: { type: 'string' },
+                description: { type: 'string' },
+                totalPlayers: { type: 'integer' },
+                entries: { type: 'array', items: ref('EntradaRanking') },
+                me: { ...ref('EntradaRanking'), nullable: true }
+              }
+            })
+          ),
+          400: err('Métrica no válida'),
+          ...authErrors
+        }
+      }
+    },
+    '/players/{username}': {
+      get: {
+        tags: ['Comunidad'],
+        summary: 'Perfil público de un jugador',
+        security: secured,
+        parameters: [{ name: 'username', in: 'path', required: true, schema: { type: 'string', maxLength: 64 } }],
+        responses: { 200: ok('Perfil', envelope(ref('PerfilPublico'))), 404: err('Jugador no encontrado'), ...authErrors }
       }
     },
     '/shop/buy': {

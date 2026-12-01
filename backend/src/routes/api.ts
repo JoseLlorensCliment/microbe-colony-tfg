@@ -11,6 +11,7 @@ import { ItemController } from '../controllers/itemController';
 import { ChatController } from '../controllers/chatController';
 import { TacticalBattleController } from '../controllers/tacticalBattleController';
 import { RetentionController } from '../controllers/retentionController';
+import { CommunityController } from '../controllers/communityController';
 import { authenticateJWT } from '../middlewares/authMiddleware';
 
 const router = Router();
@@ -68,6 +69,10 @@ router.get('/daily', authenticateJWT, RetentionController.getDaily);
 router.post('/daily/claim', authenticateJWT, RetentionController.claimDaily);
 router.get('/onboarding', authenticateJWT, RetentionController.getOnboarding);
 router.post('/onboarding/claim', authenticateJWT, RetentionController.claimOnboarding);
+
+// Comunidad: clasificaciones y perfiles públicos de jugadores
+router.get('/leaderboard', authenticateJWT, CommunityController.leaderboard);
+router.get('/players/:username', authenticateJWT, CommunityController.profile);
 
 // Tienda del Campamento tradicional
 router.post('/shop/buy', authenticateJWT, ShopController.buy);

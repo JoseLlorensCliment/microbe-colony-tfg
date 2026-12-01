@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Coins, Gem, Hammer, Heart, LogOut, Gift, Map, Microscope, Dna, FlaskConical, ShoppingBag, Zap, CalendarCheck, LucideIcon } from 'lucide-react';
+import { Coins, Gem, Hammer, Heart, LogOut, Gift, Map, Microscope, Dna, FlaskConical, ShoppingBag, Zap, CalendarCheck, Trophy, LucideIcon } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
 import { GachaAltar } from './components/GachaAltar';
 import { InventoryView } from './components/InventoryView';
@@ -11,6 +11,8 @@ import { ShopView } from './components/ShopView';
 import { AffinityCycle } from './components/ui';
 import { DailyRewardModal, DailyStatus } from './components/DailyRewardModal';
 import { OnboardingChecklist } from './components/OnboardingChecklist';
+import { RankingView } from './components/RankingView';
+import { PlayerProfileModal } from './components/PlayerProfileModal';
 import { api } from './services/api';
 
 export interface UserState {
@@ -26,14 +28,16 @@ export interface UserState {
   pityCounter: number;
 }
 
-type Tab = 'story' | 'camp' | 'inventory' | 'gacha' | 'shop';
+type Tab = 'story' | 'camp' | 'inventory' | 'gacha' | 'shop' | 'ranking';
 
-const NAV: { id: Tab; label: string; hint: string; icon: LucideIcon }[] = [
-  { id: 'story', label: 'Modo Historia', hint: 'Mundos y expediciones', icon: Map },
-  { id: 'camp', label: 'Colonia', hint: 'Base e instalaciones', icon: Microscope },
-  { id: 'inventory', label: 'Especímenes', hint: 'Monstruos y chat IA', icon: Dna },
-  { id: 'gacha', label: 'Incubadora', hint: 'Sobres e invocación', icon: FlaskConical },
-  { id: 'shop', label: 'Suministros', hint: 'Tienda y armería', icon: ShoppingBag }
+/** `short` es la etiqueta de la barra inferior en móvil, donde caben seis secciones */
+const NAV: { id: Tab; label: string; short: string; hint: string; icon: LucideIcon }[] = [
+  { id: 'story', label: 'Modo Historia', short: 'Historia', hint: 'Mundos y expediciones', icon: Map },
+  { id: 'camp', label: 'Colonia', short: 'Colonia', hint: 'Base e instalaciones', icon: Microscope },
+  { id: 'inventory', label: 'Especímenes', short: 'Colección', hint: 'Monstruos y chat IA', icon: Dna },
+  { id: 'gacha', label: 'Incubadora', short: 'Incubar', hint: 'Sobres e invocación', icon: FlaskConical },
+  { id: 'shop', label: 'Suministros', short: 'Tienda', hint: 'Tienda y armería', icon: ShoppingBag },
+  { id: 'ranking', label: 'Clasificación', short: 'Ranking', hint: 'Ranking y perfiles', icon: Trophy }
 ];
 
 /** Logotipo: microbio estilizado con espículas */
@@ -79,6 +83,7 @@ export function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [daily, setDaily] = useState<DailyStatus | null>(null);
   const [showDaily, setShowDaily] = useState(false);
+  const [showMyProfile, setShowMyProfile] = useState(false);
   // Se incrementa tras cada acción del jugador para refrescar el progreso de "Primeros pasos"
   const [progressKey, setProgressKey] = useState(0);
 
@@ -169,6 +174,7 @@ export function App() {
     setUser(null);
     setDaily(null);
     setShowDaily(false);
+    setShowMyProfile(false);
     setShowAuthModal(true);
   };
 
@@ -178,6 +184,9 @@ export function App() {
     <div className="min-h-screen text-slate-100 flex flex-col">
       {showAuthModal && <AuthModal onLoginSuccess={handleLoginSuccess} />}
       {user && !user.hasStarterChosen && <StarterModal onStarterSelected={handleStarterSelected} />}
+      {user && showMyProfile && user.hasStarterChosen && (
+        <PlayerProfileModal username={user.username} isMe onClose={() => setShowMyProfile(false)} />
+      )}
       {user && daily && showDaily && (
         <DailyRewardModal
           status={daily}
@@ -191,8 +200,8 @@ export function App() {
 
       {/* Cabecera */}
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#060d10]/80 backdrop-blur-xl">
-        <div className="px-4 md:px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="px-4 md:px-6 py-3 flex items-center justify-between gap-2 md:gap-4">
+          <div className="flex items-center gap-3 min-w-0 shrink-0">
             <Logo />
             <div className="min-w-0 hidden min-[420px]:block">
               <h1 className="font-display text-lg md:text-xl font-bold leading-none text-white">
@@ -205,7 +214,7 @@ export function App() {
           </div>
 
           {user && (
-            <div className="flex items-center gap-2 md:gap-3">
+            <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
               <div className="hidden lg:flex items-center gap-3.5 rounded-xl border border-white/[0.08] bg-[#081114]/80 px-3.5 py-2">
                 <Resource icon={Coins} value={user.coins} label="Monedas" className="text-amber-300" />
                 <span className="h-4 w-px bg-white/10" />
@@ -242,12 +251,19 @@ export function App() {
                 </button>
               )}
 
-              <div className="flex items-center gap-2 pl-2 md:pl-3 border-l border-white/[0.08]">
-                <div className="hidden sm:flex items-center justify-center w-8 h-8 rounded-lg bg-bio-500/15 border border-bio-400/30 font-display font-bold text-bio-300 uppercase">
-                  {user.username.charAt(0)}
-                </div>
-                <span className="hidden md:block text-xs font-semibold text-slate-300 max-w-[120px] truncate">{user.username}</span>
-                <SoundToggle />
+              <div className="flex items-center gap-1 sm:gap-2 pl-1.5 md:pl-3 border-l border-white/[0.08]">
+                <button
+                  onClick={() => setShowMyProfile(true)}
+                  className="flex items-center gap-2 rounded-lg hover:bg-white/[0.04] transition"
+                  title="Ver mi perfil"
+                  aria-label="Ver mi perfil"
+                >
+                  <span className="hidden sm:flex items-center justify-center w-8 h-8 rounded-lg bg-bio-500/15 border border-bio-400/30 font-display font-bold text-bio-300 uppercase">
+                    {user.username.charAt(0)}
+                  </span>
+                  <span className="hidden md:block text-xs font-semibold text-slate-300 max-w-[120px] truncate pr-1">{user.username}</span>
+                </button>
+                <span className="hidden min-[400px]:contents"><SoundToggle /></span>
                 <button onClick={handleLogout} data-sfx="back" title="Cerrar sesión" className="p-2 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 transition">
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -316,6 +332,7 @@ export function App() {
             {user && activeTab === 'gacha' && (
               <GachaAltar userCoins={user.coins} userGems={user.gems} freePacks={user.freePacks} pityCounter={user.pityCounter} onSummonComplete={fetchUserProfile} />
             )}
+            {user && activeTab === 'ranking' && <RankingView myUsername={user.username} />}
             {user && activeTab === 'shop' && (
               <ShopView userCoins={user.coins} userGems={user.gems} userResources={user.campResources} onUserUpdated={fetchUserProfile} />
             )}
@@ -324,7 +341,7 @@ export function App() {
       </div>
 
       {/* Navegación inferior (móvil) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.08] bg-[#060d10]/90 backdrop-blur-xl grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.08] bg-[#060d10]/90 backdrop-blur-xl grid grid-cols-6 px-1 pb-[env(safe-area-inset-bottom)]">
         {NAV.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -336,7 +353,7 @@ export function App() {
               className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition ${active ? 'text-bio-300' : 'text-slate-500'}`}
             >
               <Icon className={`w-5 h-5 ${active ? 'drop-shadow-[0_0_8px_#1fd58e]' : ''}`} />
-              {item.label}
+              {item.short}
             </button>
           );
         })}
