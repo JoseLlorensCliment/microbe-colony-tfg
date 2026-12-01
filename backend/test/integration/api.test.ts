@@ -94,7 +94,7 @@ test('elegir starter: una sola vez y solo entre las opciones iniciales', async (
   assert.deepEqual(new Set(options.body.map((o: any) => o.diseaseType)), new Set(['VIRAL', 'BACTERIAL', 'FUNGAL']));
 
   const first = await call('POST', '/starter/select', { characterId: options.body[0].id }, token);
-  assert.equal(first.status, 200);
+  assert.equal(first.status, 200, JSON.stringify(first.body));
 
   const second = await call('POST', '/starter/select', { characterId: options.body[1].id }, token);
   assert.equal(second.status, 400);
