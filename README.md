@@ -91,6 +91,12 @@ docker compose up --build -d
 - **Backend API**: `http://localhost:4000/api/v1`
 - **Base de Datos PostgreSQL**: `localhost:5433` (internamente en `db:5432`)
 
+**Persistencia de datos.** Al arrancar, el backend sincroniza el esquema con `prisma db push` (sin `--accept-data-loss`) y ejecuta el seed, que solo carga datos si la base de datos está vacía. Las cuentas y el progreso se conservan entre reinicios en el volumen `pgdata`.
+
+- **Tras cambiar el código o el esquema**, reconstruye las imágenes con `docker compose up --build -d`. Si un cambio de esquema implicara borrar columnas o tablas con datos, el contenedor se detiene con un error en lugar de borrarlas.
+- **Tras cambiar el mapa del modo historia** (`prisma/storyData.ts`): `docker compose exec backend node dist/prisma/resetStory.js`. Regenera mundos y misiones y reinicia solo el progreso de historia.
+- **Reinicio completo de la base de datos** (borra usuarios): `docker compose run --rm -e SEED_RESET=true backend sh -c "npx prisma db seed"`.
+
 ### Opción B: Ejecución en Desarrollo Local
 
 1. **Backend**:
