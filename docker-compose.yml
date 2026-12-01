@@ -1,4 +1,4 @@
-version: '3.8'
+# Las variables se leen del fichero .env de esta carpeta (ver .env.example).
 
 services:
   # 1. Base de Datos Relacional PostgreSQL
@@ -7,15 +7,15 @@ services:
     container_name: gacha_postgres_db
     restart: always
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: gacha_db
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-gacha_db}
     ports:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d gacha_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-gacha_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -31,8 +31,10 @@ services:
       - "4000:4000"
     environment:
       PORT: 4000
-      DATABASE_URL: "postgresql://postgres:postgres@db:5432/gacha_db?schema=public"
-      JWT_SECRET: "super-secret-jwt-key-tfg-2026-docker"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-gacha_db}?schema=public"
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el fichero .env (ver .env.example)}
+      # Opcional: sin clave, el chat responde con frases predefinidas
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

@@ -85,6 +85,7 @@ Círculo de efectividad biológica con multiplicador de daño x1.5 / x0.7:
 ### Opción A: Despliegue Completo con Docker Compose (Recomendado)
 
 ```bash
+cp .env.example .env   # y rellena JWT_SECRET (obligatorio) y GEMINI_API_KEY (opcional)
 docker compose up --build -d
 ```
 - **Frontend SPA**: `http://localhost` (Puerto 80)
