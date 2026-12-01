@@ -1,0 +1,3 @@
+# Las migraciones de Prisma se verifican por checksum: mantener siempre LF
+backend/prisma/migrations/** text eol=lf
+*.sh text eol=lf
