@@ -26,21 +26,22 @@ export interface GachaPullResult {
 export class GachaService {
   private static GEM_COST = 50;
   private static COIN_COST = 250;
-  private static SOFT_PITY_THRESHOLD = 45;
-  private static HARD_PITY_THRESHOLD = 75;
+  static readonly SOFT_PITY_THRESHOLD = 45;
+  static readonly HARD_PITY_THRESHOLD = 75;
 
   /**
    * Algoritmo RNG Ponderado con soporte para Soft Pity y Hard Pity.
    */
-  private static selectWeightedRandomItem<T extends { id: string; rarity: Rarity; weight: number }>(
+  static selectWeightedRandomItem<T extends { id: string; rarity: Rarity; weight: number }>(
     items: T[],
-    currentPity: number
+    currentPity: number,
+    rng: () => number = Math.random
   ): T {
     // 1. Hard Pity (Garantía de Legendario)
     if (currentPity >= GachaService.HARD_PITY_THRESHOLD - 1) {
       const legendaries = items.filter((item) => item.rarity === Rarity.LEGENDARY);
       if (legendaries.length > 0) {
-        const randomIndex = Math.floor(Math.random() * legendaries.length);
+        const randomIndex = Math.floor(rng() * legendaries.length);
         return legendaries[randomIndex];
       }
     }
@@ -58,7 +59,7 @@ export class GachaService {
     });
 
     const totalWeight = modifiedItems.reduce((sum, item) => sum + item.effectiveWeight, 0);
-    const randomValue = Math.random() * totalWeight;
+    const randomValue = rng() * totalWeight;
 
     let cumulativeWeight = 0;
     for (const item of modifiedItems) {

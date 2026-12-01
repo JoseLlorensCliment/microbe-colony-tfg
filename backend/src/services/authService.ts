@@ -1,8 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-jwt-key-change-in-production-tfg-2026';
+import { getJwtSecret, JWT_EXPIRES_IN } from '../lib/config';
 const SALT_ROUNDS = 10;
 
 const USER_SELECT_FIELDS = {
@@ -35,7 +34,7 @@ export class AuthService {
       select: USER_SELECT_FIELDS
     });
 
-    const token = jwt.sign({ userId: user.id, username: user.username }, JWT_SECRET, { expiresIn: '24h' });
+    const token = jwt.sign({ userId: user.id, username: user.username }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 
     return { user, token };
   }
@@ -51,7 +50,7 @@ export class AuthService {
       throw new Error('Credenciales inválidas');
     }
 
-    const token = jwt.sign({ userId: user.id, username: user.username }, JWT_SECRET, { expiresIn: '24h' });
+    const token = jwt.sign({ userId: user.id, username: user.username }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 
     return {
       user: {

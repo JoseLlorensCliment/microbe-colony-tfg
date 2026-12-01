@@ -1,5 +1,5 @@
-import { BuildingType } from '@prisma/client';
 import { prisma } from '../lib/prisma';
+import { elapsedMinutesSince, pendingProduction, upgradeCost } from './campFormula';
 
 export class CampService {
   /**
@@ -32,26 +32,15 @@ export class CampService {
         }
 
         const level = userB.level;
-        const upgradeCostResources = Math.round(catalog.baseCostResources * Math.pow(1.5, level - 1));
-        const upgradeCostCoins = Math.round(catalog.baseCostCoins * Math.pow(1.5, level - 1));
+        const { resources: upgradeCostResources, coins: upgradeCostCoins } = upgradeCost(catalog, level);
 
         // Calcular producción acumulada desde la última recolección
-        const elapsedMinutes = Math.max(0, (now.getTime() - new Date(userB.lastCollectedAt).getTime()) / (1000 * 60));
-
-        let pendingCoins = 0;
-        let pendingResources = 0;
-        let pendingFood = 0;
-
-        if (catalog.type === BuildingType.BIO_EXTRACTOR) {
-          // Genera 5 recursos y 15 monedas cada 10 minutos por nivel (tope de 8 horas)
-          const cycles = Math.min(48, Math.floor(elapsedMinutes / 10));
-          pendingResources = cycles * 5 * level;
-          pendingCoins = cycles * 15 * level;
-        } else if (catalog.type === BuildingType.INFIRMARY) {
-          // Genera 1 curación/ración cada 30 minutos por nivel (tope 16 horas)
-          const cycles = Math.min(32, Math.floor(elapsedMinutes / 30));
-          pendingFood = cycles * 1 * level;
-        }
+        const elapsedMinutes = elapsedMinutesSince(userB.lastCollectedAt, now);
+        const { coins: pendingCoins, resources: pendingResources, food: pendingFood } = pendingProduction(
+          catalog.type,
+          level,
+          elapsedMinutes
+        );
 
         return {
           id: userB.id,
@@ -114,8 +103,7 @@ export class CampService {
         throw new Error(`El edificio '${userB.building.name}' ya se encuentra al nivel máximo (${userB.building.maxLevel}).`);
       }
 
-      const costResources = Math.round(userB.building.baseCostResources * Math.pow(1.5, userB.level - 1));
-      const costCoins = Math.round(userB.building.baseCostCoins * Math.pow(1.5, userB.level - 1));
+      const { resources: costResources, coins: costCoins } = upgradeCost(userB.building, userB.level);
 
       const user = await tx.user.findUnique({ where: { id: userId } });
       if (!user) throw new Error('Usuario no encontrado');
@@ -169,20 +157,12 @@ export class CampService {
       if (!userB) throw new Error('Edificio no encontrado para este usuario');
 
       const now = new Date();
-      const elapsedMinutes = Math.max(0, (now.getTime() - new Date(userB.lastCollectedAt).getTime()) / (1000 * 60));
-
-      let addCoins = 0;
-      let addResources = 0;
-      let addFood = 0;
-
-      if (userB.building.type === BuildingType.BIO_EXTRACTOR) {
-        const cycles = Math.min(48, Math.floor(elapsedMinutes / 10));
-        addResources = cycles * 5 * userB.level;
-        addCoins = cycles * 15 * userB.level;
-      } else if (userB.building.type === BuildingType.INFIRMARY) {
-        const cycles = Math.min(32, Math.floor(elapsedMinutes / 30));
-        addFood = cycles * 1 * userB.level;
-      }
+      const elapsedMinutes = elapsedMinutesSince(userB.lastCollectedAt, now);
+      const { coins: addCoins, resources: addResources, food: addFood } = pendingProduction(
+        userB.building.type,
+        userB.level,
+        elapsedMinutes
+      );
 
       if (addCoins === 0 && addResources === 0 && addFood === 0) {
         throw new Error('Aún no se ha acumulado suficiente producción para recolectar.');

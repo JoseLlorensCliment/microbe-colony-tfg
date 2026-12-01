@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DiseaseType } from '@prisma/client';
-import { availableActions, createContagion, doctorOdds, playRound, simulateContagion, typeBonus, CState, GUARD_LIMIT } from '../src/services/contagionEngine';
+import { availableActions, createContagion, doctorOdds, playRound, simulateContagion, typeBonus, BossSkill, CState, GUARD_LIMIT } from '../src/services/contagionEngine';
 import { campBonuses, fighterStats, hpFromPv } from '../src/services/contagionStats';
 
 /* Pruebas de las reglas del combate Contagio (node --test) */
@@ -26,7 +26,7 @@ function doctor(o: Partial<{ pv: number; dmg: number; speed: number; doses: numb
     doses: o.doses ?? 0,
     personality: 'calculating' as const,
     isBoss: o.isBoss ?? false,
-    bossSkill: 'none' as const,
+    bossSkill: 'none' as BossSkill,
     seed: 'x'
   };
 }

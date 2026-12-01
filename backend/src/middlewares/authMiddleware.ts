@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../lib/config';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -16,10 +17,9 @@ export const authenticateJWT = (req: AuthenticatedRequest, res: Response, next: 
   }
 
   const token = authHeader.split(' ')[1];
-  const jwtSecret = process.env.JWT_SECRET || 'fallback-secret-key';
 
   try {
-    const decoded = jwt.verify(token, jwtSecret) as { userId: string; username: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string; username: string };
     req.user = decoded;
     next();
   } catch (err) {

@@ -1,5 +1,7 @@
 # Microbe Colony: Gacha Incremental, Warfare & Campamento - Proyecto TFG
 
+[![CI](https://github.com/JoseLlorensCliment/microbe-colony-tfg/actions/workflows/ci.yml/badge.svg)](https://github.com/JoseLlorensCliment/microbe-colony-tfg/actions/workflows/ci.yml)
+
 Este proyecto implementa la arquitectura y código base para una aplicación web Full-Stack centrada en un **Sistema Gacha Incremental de Patógenos Biológicos, Combates Celulares Simulados y Gestión de Campamento**. Ha sido diseñado bajo estándares de alta calidad técnica orientados a un **Trabajo de Fin de Grado (TFG)** en Ingeniería Informática.
 
 ---
@@ -108,3 +110,18 @@ docker compose up --build -d
    npm run dev
    ```
    Accede a `http://localhost:5173`.
+
+---
+
+## 🧪 Pruebas e Integración Continua
+
+| Tipo | Comando (en `backend/`) | Qué cubre |
+|------|------|-----------|
+| Unitarias | `npm test` | Motor de combate Contagio, curva de EXP y recompensas, RNG del gacha (soft/hard pity), fórmulas del campamento y middleware JWT. No necesitan base de datos. |
+| Integración | `npm run test:integration` | API REST real contra PostgreSQL: registro/login, rutas protegidas, selección de starter e invocaciones. Requieren `DATABASE_URL` con el seed cargado y solo borran los usuarios que crean. |
+| Tipos | `npm run typecheck` | Compilación estricta de `src/` y `test/`. |
+
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada push y pull request:
+1. **Backend**: tipos, tests unitarios, build y tests de integración sobre un PostgreSQL 16 de servicio.
+2. **Frontend**: `tsc` + build de Vite.
+3. **Docker**: construcción de las imágenes de `docker compose`.

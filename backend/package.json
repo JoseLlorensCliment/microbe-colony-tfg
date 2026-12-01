@@ -12,8 +12,10 @@
     "prisma:seed": "node dist/prisma/seed.js",
     "story:reset": "ts-node --transpile-only prisma/resetStory.ts",
     "story:sync-map": "ts-node --transpile-only prisma/syncStoryMap.ts",
-    "test": "node -r ts-node/register/transpile-only --test test/contagionEngine.test.ts",
-    "balance": "node -r ts-node/register/transpile-only test/balanceTable.ts"
+    "test": "node -r ts-node/register/transpile-only --test test/*.test.ts",
+    "balance": "node -r ts-node/register/transpile-only test/balanceTable.ts",
+    "test:integration": "node -r ts-node/register/transpile-only --test --test-concurrency=1 test/integration/*.test.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
   },
   "prisma": {
     "seed": "node dist/prisma/seed.js"
