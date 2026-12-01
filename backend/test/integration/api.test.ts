@@ -127,3 +127,104 @@ test('sin monedas suficientes la invocación se rechaza sin cambiar el saldo', a
   assert.equal(user?.coins, 100);
   assert.equal(user?.pityCounter, 0);
 });
+
+/** Crea un jugador con un monstruo del catálogo y devuelve su token y el id de la unidad */
+async function playerWithUnit() {
+  const { token, username } = await register();
+  const options = await call('GET', '/starter/options');
+  const picked = await call('POST', '/starter/select', { characterId: options.body[0].id }, token);
+  return { token, username, unitId: picked.body.unit.id as string };
+}
+
+test('ascender gasta fragmentos y monedas y sube una estrella', async () => {
+  const { token, username, unitId } = await playerWithUnit();
+  await prisma.userInventory.update({ where: { id: unitId }, data: { duplicates: 2 } });
+
+  const res = await call('POST', `/inventory/${unitId}/ascend`, undefined, token);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.stars, 1);
+  assert.deepEqual(res.body.data.costPaid, { fragments: 1, coins: 200 });
+
+  const unit = await prisma.userInventory.findUnique({ where: { id: unitId } });
+  const user = await prisma.user.findUnique({ where: { username } });
+  assert.equal(unit?.stars, 1);
+  assert.equal(unit?.duplicates, 1);
+  assert.equal(user?.coins, 1000 - 200);
+
+  const inventory = await call('GET', '/inventory', undefined, token);
+  const listed = inventory.body.data.find((u: any) => u.id === unitId);
+  assert.equal(listed.ascension.stars, 1);
+  assert.deepEqual(listed.ascension.nextCost, { fragments: 2, coins: 400 });
+  assert.ok(listed.combat.breakdown.pv.includes('+1 ascensión'));
+});
+
+test('sin fragmentos suficientes la ascensión se rechaza sin gastar nada', async () => {
+  const { token, username, unitId } = await playerWithUnit();
+  const res = await call('POST', `/inventory/${unitId}/ascend`, undefined, token);
+  assert.equal(res.status, 400);
+  assert.match(res.body.error, /Fragmentos insuficientes/);
+  const user = await prisma.user.findUnique({ where: { username } });
+  assert.equal(user?.coins, 1000);
+});
+
+test('no se puede ascender el monstruo de otro jugador', async () => {
+  const { unitId } = await playerWithUnit();
+  const other = await register();
+  const res = await call('POST', `/inventory/${unitId}/ascend`, undefined, other.token);
+  assert.equal(res.status, 400);
+  assert.match(res.body.error, /no pertenece/);
+});
+
+test('dos ascensiones simultáneas no gastan dos veces el mismo fragmento', async () => {
+  const { token, username, unitId } = await playerWithUnit();
+  await prisma.userInventory.update({ where: { id: unitId }, data: { duplicates: 1 } });
+
+  const results = await Promise.all([1, 2, 3].map(() => call('POST', `/inventory/${unitId}/ascend`, undefined, token)));
+  assert.equal(results.filter((r) => r.status === 200).length, 1, 'solo una puede completarse');
+
+  const unit = await prisma.userInventory.findUnique({ where: { id: unitId } });
+  const user = await prisma.user.findUnique({ where: { username } });
+  assert.equal(unit?.stars, 1);
+  assert.equal(unit?.duplicates, 0);
+  assert.equal(user?.coins, 800);
+});
+
+/** Da al jugador todos los personajes invocables: así cualquier tirada es un duplicado */
+async function ownWholeCatalog(username: string, stars: number) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { username } });
+  const catalog = await prisma.characterCatalog.findMany({ where: { weight: { gt: 0 } } });
+  await prisma.userInventory.createMany({
+    data: catalog.map((c) => ({ userId: user.id, characterId: c.id, currentHp: c.maxHp, maxHp: c.maxHp, stars, experience: 0 }))
+  });
+}
+
+test('un duplicado suma un fragmento y su EXP aplica las subidas de nivel', async () => {
+  const { token, username } = await register();
+  await ownWholeCatalog(username, 0);
+
+  const res = await call('POST', '/gacha/summon', { preferredPayment: 'coins' }, token);
+  assert.equal(res.status, 200);
+  const pull = res.body.data;
+  assert.equal(pull.isDuplicate, true);
+  assert.deepEqual(pull.duplicateReward, { type: 'fragment', amount: 1 });
+  assert.equal(pull.currentDuplicatesCount, 1);
+
+  // 60 de EXP desde nivel 1 (necesita 50) → nivel 2 con 10 de EXP
+  const unit = await prisma.userInventory.findUniqueOrThrow({ where: { id: pull.inventoryItemId } });
+  assert.equal(unit.level, 2);
+  assert.equal(unit.experience, 10);
+});
+
+test('con ascensión máxima el duplicado se convierte en gemas', async () => {
+  const { token, username } = await register();
+  await ownWholeCatalog(username, 5);
+  const before = await prisma.user.findUniqueOrThrow({ where: { username } });
+
+  const res = await call('POST', '/gacha/summon', { preferredPayment: 'coins' }, token);
+  assert.equal(res.status, 200);
+  const pull = res.body.data;
+  assert.deepEqual(pull.duplicateReward, { type: 'gems', amount: 10 });
+  assert.equal(pull.currentDuplicatesCount, 0, 'no acumula fragmentos inútiles');
+  assert.equal(pull.remainingGems, before.gems + 10);
+  assert.equal(pull.remainingCoins, before.coins - 250);
+});

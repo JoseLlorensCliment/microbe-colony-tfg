@@ -139,7 +139,9 @@ export function GachaAltar({ userCoins, userGems, freePacks, pityCounter, onSumm
               {summonResult.isDuplicate && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 text-amber-300 border border-amber-400/30 text-xs rounded-full">
                   <Recycle className="w-3.5 h-3.5" />
-                  Cepa duplicada convertida en fragmentos de ascensión (+60 EXP)
+                  {summonResult.duplicateReward?.type === 'gems'
+                    ? `Cepa duplicada (ascensión máxima): +${summonResult.duplicateReward.amount} gemas y +60 EXP`
+                    : `Cepa duplicada: +1 fragmento de ascensión (${summonResult.currentDuplicatesCount} acumulados) y +60 EXP`}
                 </span>
               )}
             </div>

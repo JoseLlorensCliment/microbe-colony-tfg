@@ -64,6 +64,7 @@ erDiagram
     int maxHp "max_hp"
     float expMultiplierNextMission "exp_multiplier_next_mission"
     int duplicates
+    int stars
     boolean isBusy "is_busy"
     string seed
     datetime obtainedAt "obtained_at"
@@ -200,7 +201,7 @@ erDiagram
 |--------|-------|----------|
 | `User` | `users` | 13 |
 | `CharacterCatalog` | `characters_catalog` | 12 |
-| `UserInventory` | `user_inventory` | 12 |
+| `UserInventory` | `user_inventory` | 13 |
 | `World` | `worlds` | 7 |
 | `Mission` | `missions` | 27 |
 | `UserWorldProgress` | `user_world_progress` | 7 |

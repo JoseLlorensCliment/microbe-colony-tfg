@@ -111,9 +111,28 @@ export const openApiSpec = {
           experience: { type: 'integer' },
           currentHp: { type: 'integer' },
           maxHp: { type: 'integer' },
-          duplicates: { type: 'integer' },
+          duplicates: { type: 'integer', description: 'Fragmentos de ascensión (duplicados) sin usar' },
+          stars: { type: 'integer', minimum: 0, maximum: 5 },
+          ascension: ref('Ascension'),
           isBusy: { type: 'boolean', description: 'Está en una expedición o combate' },
           seed: { type: 'string', description: 'Semilla del avatar procedural' }
+        }
+      },
+      Ascension: {
+        type: 'object',
+        description: 'Estado de ascensión: cada estrella cuesta n+1 duplicados y 200·(n+1) monedas y desbloquea una mejora de combate',
+        properties: {
+          stars: { type: 'integer', example: 2 },
+          maxStars: { type: 'integer', example: 5 },
+          fragments: { type: 'integer', example: 1 },
+          nextCost: {
+            type: 'object',
+            nullable: true,
+            description: 'null si ya tiene la ascensión máxima',
+            properties: { fragments: { type: 'integer', example: 3 }, coins: { type: 'integer', example: 600 } }
+          },
+          nextBonus: { type: 'string', nullable: true, example: '+1 de daño al infectar' },
+          unlocked: { type: 'array', items: { type: 'string' } }
         }
       },
       Invocacion: {
@@ -122,6 +141,12 @@ export const openApiSpec = {
           obtainedCharacter: ref('Personaje'),
           isDuplicate: { type: 'boolean' },
           currentDuplicatesCount: { type: 'integer' },
+          duplicateReward: {
+            type: 'object',
+            nullable: true,
+            description: 'Un fragmento de ascensión, o 10 gemas si el monstruo ya tiene ★5',
+            properties: { type: { type: 'string', enum: ['fragment', 'gems'] }, amount: { type: 'integer' } }
+          },
           paymentMethod: { type: 'string', enum: ['free_pack', 'gems', 'coins'] },
           remainingCoins: { type: 'integer' },
           remainingGems: { type: 'integer' },
@@ -223,7 +248,7 @@ export const openApiSpec = {
       post: {
         tags: ['Gacha'],
         summary: 'Invoca un monstruo',
-        description: 'Si no se indica método se usa, por prioridad: sobre gratis, 50 gemas o 250 monedas. Un personaje repetido suma un duplicado.',
+        description: 'Si no se indica método se usa, por prioridad: sobre gratis, 50 gemas o 250 monedas. Un personaje repetido da 60 de EXP y un fragmento de ascensión (o 10 gemas si ya tiene ★5).',
         security: secured,
         requestBody: body({ type: 'object', properties: { preferredPayment: { type: 'string', enum: ['free_pack', 'gems', 'coins'] } } }, false),
         responses: { 200: ok('Invocación realizada', envelope(ref('Invocacion'), true)), ...businessError, ...authErrors }
@@ -262,6 +287,38 @@ export const openApiSpec = {
         security: secured,
         parameters: [pathId('unitId', 'Monstruo del inventario')],
         responses: { 200: ok('Potenciador aplicado'), ...businessError, ...authErrors }
+      }
+    },
+    '/inventory/{unitId}/ascend': {
+      post: {
+        tags: ['Inventario'],
+        summary: 'Asciende una estrella gastando duplicados y monedas',
+        description:
+          'Mejoras por estrella (acumulativas): ★1 +1 PV, ★2 +1 carga inicial, ★3 +1 daño, ★4 +1 PV, ★5 +1 carga máxima. ' +
+          'Las actualizaciones son condicionales, así que peticiones simultáneas no gastan dos veces los mismos recursos.',
+        security: secured,
+        parameters: [pathId('unitId', 'Monstruo del inventario')],
+        responses: {
+          200: ok(
+            'Ascensión completada',
+            envelope(
+              {
+                type: 'object',
+                properties: {
+                  unitId: { type: 'string', format: 'uuid' },
+                  name: { type: 'string' },
+                  stars: { type: 'integer' },
+                  costPaid: { type: 'object', properties: { fragments: { type: 'integer' }, coins: { type: 'integer' } } },
+                  remainingCoins: { type: 'integer' },
+                  ascension: ref('Ascension')
+                }
+              },
+              true
+            )
+          ),
+          ...businessError,
+          ...authErrors
+        }
       }
     },
     '/story/worlds': {

@@ -45,7 +45,8 @@ export function buildState(units: InventoryUnitWithGear[], mission: Mission, cam
         diseaseType: u.character.diseaseType,
         currentHp: u.currentHp,
         maxHp: u.maxHp,
-        items: u.equippedItems.map((e) => e.item)
+        items: u.equippedItems.map((e) => e.item),
+        stars: u.stars
       },
       camp
     );

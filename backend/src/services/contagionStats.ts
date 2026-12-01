@@ -1,4 +1,5 @@
 import { DiseaseType } from '@prisma/client';
+import { ascensionBonuses } from './ascension';
 
 /* ==========================================================================
    Traducción de la progresión (nivel, rareza, equipo y base) a las
@@ -15,6 +16,8 @@ export interface UnitStatInput {
   currentHp: number;
   maxHp: number;
   items: { bonusAttack: number; bonusDefense: number; bonusHp: number }[];
+  /** Estrellas de ascensión (0-5) */
+  stars?: number;
 }
 
 export interface CampLevels {
@@ -90,10 +93,20 @@ export function fighterStats(u: UnitStatInput, camp: CampBonuses): FighterStats 
       pvParts.push(`+${armor} armadura`);
     }
   }
+  const asc = ascensionBonuses(u.stars ?? 0);
+  if (asc.pv) {
+    maxPv += asc.pv;
+    pvParts.push(`+${asc.pv} ascensión`);
+  }
+  if (asc.dmg) {
+    dmg += asc.dmg;
+    dmgParts.push(`+${asc.dmg} ascensión`);
+  }
+
   maxPv = Math.min(MAX_PV, maxPv);
   dmg = Math.min(MAX_DMG, dmg);
 
-  const maxLoad = BASE_LOAD + camp.maxLoadBonus;
+  const maxLoad = BASE_LOAD + camp.maxLoadBonus + asc.maxLoad;
   const pv = u.currentHp <= 0 ? 0 : Math.max(1, Math.ceil((maxPv * Math.min(u.currentHp, u.maxHp)) / Math.max(1, u.maxHp)));
 
   return {
@@ -102,7 +115,7 @@ export function fighterStats(u: UnitStatInput, camp: CampBonuses): FighterStats 
     dmg,
     speed: u.baseSpeed + u.level * 2,
     maxLoad,
-    load: Math.min(maxLoad, camp.startLoad + extraLoad),
+    load: Math.min(maxLoad, camp.startLoad + extraLoad + asc.startLoad),
     breakdown: { pv: pvParts, dmg: dmgParts }
   };
 }

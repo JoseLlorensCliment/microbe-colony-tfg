@@ -99,6 +99,12 @@ Círculo de efectividad biológica con multiplicador de daño x1.5 / x0.7:
 ### 7. Armería y Equipamiento
 - Armas y armaduras equipables (+ATQ, +DEF, +HP) comprables en el mercado con monedas y materiales de campamento.
 
+### 8. Ascensión con duplicados
+- Cada duplicado obtenido en la Incubadora da **60 EXP** y un **fragmento de ascensión** de ese monstruo.
+- Subir de ★n a ★n+1 cuesta **n+1 fragmentos y 200·(n+1) monedas** (15 duplicados para llegar a ★5). Cada estrella desbloquea una mejora de combate acumulativa: ★1 +1 PV · ★2 +1 carga inicial · ★3 +1 daño · ★4 +1 PV · ★5 +1 carga máxima.
+- Con ★5 los duplicados se convierten en **10 gemas**, así ninguna tirada se desperdicia.
+- La lógica es pura (`services/ascension.ts`) y la operación usa actualizaciones condicionales para que dos peticiones simultáneas no gasten dos veces los mismos fragmentos.
+
 ---
 
 ## 🔒 Seguridad del backend

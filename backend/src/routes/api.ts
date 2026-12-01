@@ -31,6 +31,7 @@ router.get('/inventory', authenticateJWT, InventoryController.getInventory);
 router.post('/inventory/:unitId/upgrade', authenticateJWT, InventoryController.upgradeUnit);
 router.post('/inventory/:unitId/heal', authenticateJWT, InventoryController.healUnit);
 router.post('/inventory/:unitId/boost-exp', authenticateJWT, InventoryController.boostExp);
+router.post('/inventory/:unitId/ascend', authenticateJWT, InventoryController.ascendUnit);
 
 // Modo Historia y Mundos Patógenos
 router.get('/story/worlds', authenticateJWT, StoryController.getUserWorlds);

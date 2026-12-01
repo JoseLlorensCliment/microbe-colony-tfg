@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Lock, ArrowUpCircle, RefreshCw, Heart, Shield, Swords, Zap, MessageCircle, Sparkles, Dna, Activity, X, Package } from 'lucide-react';
+import { Lock, ArrowUpCircle, RefreshCw, Heart, Shield, Swords, Zap, MessageCircle, Sparkles, Dna, Activity, X, Package, Star } from 'lucide-react';
 import { sfx } from '../services/sfx';
 import { api } from '../services/api';
 import { MonsterAvatar } from './MonsterAvatar';
@@ -95,6 +95,19 @@ export function InventoryView({ userCoins, foodHeals, expBoosters, onUserUpdated
         return 'Potenciador x2 de experiencia activado para la próxima misión.';
       },
       'Error al aplicar potenciador'
+    );
+  };
+
+  const handleAscend = (unit: any) => {
+    runAction(
+      unit.id,
+      async () => {
+        const response = await api.post(`/inventory/${unit.id}/ascend`);
+        sfx('levelup');
+        const stars = response.data.data.stars;
+        return `¡${unit.name} asciende a ${stars}★! Desbloqueado: ${unit.ascension.nextBonus}.`;
+      },
+      'Error al ascender'
     );
   };
 
@@ -218,7 +231,10 @@ export function InventoryView({ userCoins, foodHeals, expBoosters, onUserUpdated
                       <TypeBadge type={unit.diseaseType} />
                     </div>
                     <h3 className="font-display text-lg font-bold text-white mt-1.5 leading-tight truncate">{unit.name}</h3>
-                    <span className="font-mono text-[11px] text-slate-500">Nivel {unit.level}</span>
+                    <span className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
+                      Nivel {unit.level}
+                      {unit.ascension && <StarRow stars={unit.ascension.stars} max={unit.ascension.maxStars} />}
+                    </span>
                     <div className="mt-auto pt-2 flex flex-wrap gap-1.5">
                       {unit.isBusy ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-400/30 text-[10px] font-bold">
@@ -266,6 +282,16 @@ export function InventoryView({ userCoins, foodHeals, expBoosters, onUserUpdated
                   <StatCell icon={Shield} label="DEF" value={unit.stats.defense} bonus={unit.stats.bonusDefense} className="text-cyan-300" />
                   <StatCell icon={Activity} label="VEL" value={unit.stats.speed} className="text-amber-300" />
                 </div>
+
+                {/* Ascensión con duplicados */}
+                {unit.ascension && (
+                  <AscensionPanel
+                    ascension={unit.ascension}
+                    userCoins={userCoins}
+                    disabled={busy || unit.isBusy}
+                    onAscend={() => handleAscend(unit)}
+                  />
+                )}
 
                 {/* Equipamiento */}
                 <div className="lab-inset p-2.5">
@@ -381,6 +407,75 @@ export function InventoryView({ userCoins, foodHeals, expBoosters, onUserUpdated
     </div>
   );
 }
+
+const StarRow: React.FC<{ stars: number; max: number }> = ({ stars, max }) => (
+  <span className="inline-flex gap-px" aria-label={`${stars} de ${max} estrellas de ascensión`} title={`Ascensión ${stars}/${max}`}>
+    {Array.from({ length: max }, (_, i) => (
+      <Star key={i} className={`w-3 h-3 ${i < stars ? 'text-amber-300 fill-amber-300' : 'text-slate-600'}`} />
+    ))}
+  </span>
+);
+
+interface AscensionInfo {
+  stars: number;
+  maxStars: number;
+  fragments: number;
+  nextCost: { fragments: number; coins: number } | null;
+  nextBonus: string | null;
+  unlocked: string[];
+}
+
+const AscensionPanel: React.FC<{ ascension: AscensionInfo; userCoins: number; disabled: boolean; onAscend: () => void }> = ({
+  ascension,
+  userCoins,
+  disabled,
+  onAscend
+}) => {
+  const cost = ascension.nextCost;
+  const maxed = !cost;
+  const enoughFragments = !!cost && ascension.fragments >= cost.fragments;
+  const enoughCoins = !!cost && userCoins >= cost.coins;
+  const fragPct = cost ? Math.min(100, Math.round((ascension.fragments / cost.fragments) * 100)) : 100;
+
+  return (
+    <div className="lab-inset p-2.5 space-y-2">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+          <Star className="w-3.5 h-3.5 text-amber-300" /> Ascensión
+        </span>
+        <span className="font-mono text-slate-400" title="Duplicados obtenidos en la Incubadora">
+          {maxed ? 'Máxima' : `${ascension.fragments}/${cost!.fragments} fragmentos`}
+        </span>
+      </div>
+      {maxed ? (
+        <p className="text-[11px] text-amber-200/80">Ascensión completa. Los nuevos duplicados se convierten en gemas.</p>
+      ) : (
+        <>
+          <Bar value={fragPct} color="linear-gradient(90deg,#f59e0b,#fde68a)" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-slate-400 leading-tight">
+              <span className="text-amber-200 font-semibold">{ascension.stars + 1}★:</span> {ascension.nextBonus}
+            </span>
+            <button
+              onClick={onAscend}
+              disabled={disabled || !enoughFragments || !enoughCoins}
+              className="btn btn-tint px-2.5 py-1 text-amber-300 shrink-0"
+              title={
+                !enoughFragments
+                  ? 'Consigue más duplicados de este espécimen en la Incubadora'
+                  : !enoughCoins
+                    ? `Necesitas ${cost!.coins} monedas`
+                    : `Ascender por ${cost!.fragments} fragmentos y ${cost!.coins} monedas`
+              }
+            >
+              <Star className="w-3.5 h-3.5" /> {cost!.coins}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
 
 const StatCell: React.FC<{ icon: React.ElementType; label: string; value: number; bonus?: number; className: string }> = ({
   icon: Icon,

@@ -74,4 +74,19 @@ export class InventoryController {
       return res.status(400).json({ error: publicErrorMessage(error, 'Error al aplicar potenciador de experiencia') });
     }
   }
+
+  static async ascendUnit(req: AuthenticatedRequest, res: Response) {
+    try {
+      const userId = req.user?.userId;
+      const { unitId } = req.params;
+      if (!userId || !unitId) {
+        return res.status(400).json({ error: 'ID de unidad requerido' });
+      }
+
+      const result = await InventoryService.ascendUnit(userId, unitId);
+      return res.status(200).json({ message: 'Ascensión completada', data: result });
+    } catch (error: any) {
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al ascender al monstruo') });
+    }
+  }
 }

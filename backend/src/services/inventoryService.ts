@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma';
 import { RewardFormula } from './rewardFormula';
 import { fighterStats } from './contagionStats';
 import { loadCamp } from './contagionSetup';
+import { ascensionInfo, assertCanAscend } from './ascension';
 
 export class InventoryService {
   /**
@@ -31,7 +32,8 @@ export class InventoryService {
           diseaseType: item.character.diseaseType,
           currentHp: item.currentHp,
           maxHp: item.maxHp,
-          items: item.equippedItems.map((e) => e.item)
+          items: item.equippedItems.map((e) => e.item),
+          stars: item.stars
         },
         camp
       );
@@ -70,6 +72,8 @@ export class InventoryService {
         baseMaxHp: item.maxHp,
         expMultiplierNextMission: item.expMultiplierNextMission,
         duplicates: item.duplicates,
+        stars: item.stars,
+        ascension: ascensionInfo(item.stars, item.duplicates),
         isBusy: item.isBusy,
         seed: item.seed || item.id,
         combat,
@@ -239,6 +243,48 @@ export class InventoryService {
         unitId: updatedUnit.id,
         expMultiplierNextMission: updatedUnit.expMultiplierNextMission,
         remainingExpBoosters: updatedUser.expBoosters
+      };
+    });
+  }
+
+  /**
+   * Asciende un monstruo una estrella gastando duplicados (fragmentos) y monedas.
+   * Las actualizaciones son condicionales (comprueban estrellas, fragmentos y monedas en el
+   * propio UPDATE), así dos peticiones simultáneas no pueden gastar los mismos recursos.
+   */
+  static async ascendUnit(userId: string, unitId: string) {
+    return await prisma.$transaction(async (tx) => {
+      const unit = await tx.userInventory.findUnique({ where: { id: unitId }, include: { character: true } });
+      if (!unit || unit.userId !== userId) {
+        throw new Error('Unidad no encontrada o no pertenece al usuario');
+      }
+      const user = await tx.user.findUnique({ where: { id: userId } });
+      if (!user) throw new Error('Usuario no encontrado');
+
+      const cost = assertCanAscend(unit.stars, unit.duplicates, user.coins);
+
+      const unitUpdate = await tx.userInventory.updateMany({
+        where: { id: unitId, stars: unit.stars, duplicates: { gte: cost.fragments } },
+        data: { stars: { increment: 1 }, duplicates: { decrement: cost.fragments } }
+      });
+      const userUpdate = await tx.user.updateMany({
+        where: { id: userId, coins: { gte: cost.coins } },
+        data: { coins: { decrement: cost.coins } }
+      });
+      if (unitUpdate.count !== 1 || userUpdate.count !== 1) {
+        // Otra petición gastó los recursos a la vez: se revierte toda la transacción
+        throw new Error('La ascensión no se pudo completar, inténtalo de nuevo.');
+      }
+
+      const newStars = unit.stars + 1;
+      const fragments = unit.duplicates - cost.fragments;
+      return {
+        unitId,
+        name: unit.character.name,
+        stars: newStars,
+        costPaid: cost,
+        remainingCoins: user.coins - cost.coins,
+        ascension: ascensionInfo(newStars, fragments)
       };
     });
   }

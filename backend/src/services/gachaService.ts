@@ -1,5 +1,10 @@
 import { Rarity } from '@prisma/client';
 import { prisma } from '../lib/prisma';
+import { RewardFormula } from './rewardFormula';
+import { GEMS_PER_MAXED_DUPLICATE, MAX_STARS } from './ascension';
+
+/** EXP extra que recibe un monstruo al obtener un duplicado suyo */
+export const DUPLICATE_BONUS_EXP = 60;
 
 export interface GachaPullResult {
   obtainedCharacter: {
@@ -14,6 +19,8 @@ export interface GachaPullResult {
   };
   isDuplicate: boolean;
   currentDuplicatesCount: number;
+  /** Qué se obtuvo por el duplicado: un fragmento de ascensión o gemas si ya tenía ★5 */
+  duplicateReward: { type: 'fragment' | 'gems'; amount: number } | null;
   paymentMethod: 'free_pack' | 'gems' | 'coins';
   remainingCoins: number;
   remainingGems: number;
@@ -120,7 +127,7 @@ export class GachaService {
       const newPityCounter = isLegendary ? 0 : user.pityCounter + 1;
       userUpdateData.pityCounter = newPityCounter;
 
-      const updatedUser = await tx.user.update({
+      let updatedUser = await tx.user.update({
         where: { id: userId },
         data: userUpdateData
       });
@@ -136,17 +143,47 @@ export class GachaService {
       let inventoryItemId: string;
       let isDuplicate = false;
       let currentDuplicatesCount = 0;
+      let duplicateReward: GachaPullResult['duplicateReward'] = null;
       let seed = '';
 
       if (existingInventoryUnit) {
         isDuplicate = true;
+        const maxed = existingInventoryUnit.stars >= MAX_STARS;
+
+        // EXP extra por duplicado, aplicando las subidas de nivel que correspondan
+        const levelResult = RewardFormula.processExperienceGain(
+          {
+            attack: selectedCharacter.baseAttack,
+            defense: selectedCharacter.baseDefense,
+            speed: selectedCharacter.baseSpeed,
+            maxHp: selectedCharacter.maxHp
+          },
+          existingInventoryUnit.level,
+          existingInventoryUnit.experience,
+          DUPLICATE_BONUS_EXP,
+          existingInventoryUnit.currentHp
+        );
+
         const updatedUnit = await tx.userInventory.update({
           where: { id: existingInventoryUnit.id },
           data: {
-            duplicates: { increment: 1 },
-            experience: { increment: 60 } // Exp bonus por duplicado
+            // Con ★5 ya no hacen falta fragmentos: el duplicado se convierte en gemas
+            ...(maxed ? {} : { duplicates: { increment: 1 } }),
+            level: levelResult.newLevel,
+            experience: levelResult.newExperience,
+            maxHp: levelResult.newMaxHp,
+            currentHp: levelResult.newCurrentHp
           }
         });
+        if (maxed) {
+          updatedUser = await tx.user.update({
+            where: { id: userId },
+            data: { gems: { increment: GEMS_PER_MAXED_DUPLICATE } }
+          });
+          duplicateReward = { type: 'gems', amount: GEMS_PER_MAXED_DUPLICATE };
+        } else {
+          duplicateReward = { type: 'fragment', amount: 1 };
+        }
         inventoryItemId = updatedUnit.id;
         currentDuplicatesCount = updatedUnit.duplicates;
         seed = updatedUnit.seed;
@@ -181,6 +218,7 @@ export class GachaService {
         },
         isDuplicate,
         currentDuplicatesCount,
+        duplicateReward,
         paymentMethod: method,
         remainingCoins: updatedUser.coins,
         remainingGems: updatedUser.gems,

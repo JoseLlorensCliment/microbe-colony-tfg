@@ -89,8 +89,9 @@ model UserInventory {
   currentHp                Int              @default(100) @map("current_hp")
   maxHp                    Int              @default(100) @map("max_hp")
   expMultiplierNextMission Float            @default(1.0) @map("exp_multiplier_next_mission")
-  duplicates               Int              @default(0)
-  isBusy                   Boolean          @default(false) @map("is_busy")
+  duplicates               Int              @default(0) // Fragmentos de ascensión pendientes de usar
+  stars                    Int              @default(0) // Nivel de ascensión (0-5), se sube gastando duplicados
+  isBusy                  Boolean          @default(false) @map("is_busy")
   seed                     String           @default(uuid()) // Semilla para generación procedural de avatar
   obtainedAt               DateTime         @default(now()) @map("obtained_at")
 
