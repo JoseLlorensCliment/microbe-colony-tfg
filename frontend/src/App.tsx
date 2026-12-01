@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Coins, Gem, Hammer, Heart, LogOut, Gift, Map, Microscope, Dna, FlaskConical, ShoppingBag, Zap, LucideIcon } from 'lucide-react';
+import { Coins, Gem, Hammer, Heart, LogOut, Gift, Map, Microscope, Dna, FlaskConical, ShoppingBag, Zap, CalendarCheck, LucideIcon } from 'lucide-react';
 import { AuthModal } from './components/AuthModal';
 import { GachaAltar } from './components/GachaAltar';
 import { InventoryView } from './components/InventoryView';
@@ -9,6 +9,8 @@ import { SoundToggle } from './components/SoundToggle';
 import { StarterModal } from './components/StarterModal';
 import { ShopView } from './components/ShopView';
 import { AffinityCycle } from './components/ui';
+import { DailyRewardModal, DailyStatus } from './components/DailyRewardModal';
+import { OnboardingChecklist } from './components/OnboardingChecklist';
 import { api } from './services/api';
 
 export interface UserState {
@@ -75,6 +77,31 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Tab>('story');
   const [user, setUser] = useState<UserState | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [daily, setDaily] = useState<DailyStatus | null>(null);
+  const [showDaily, setShowDaily] = useState(false);
+  // Se incrementa tras cada acción del jugador para refrescar el progreso de "Primeros pasos"
+  const [progressKey, setProgressKey] = useState(0);
+
+  const fetchDaily = async (autoOpen: boolean) => {
+    try {
+      const res = await api.get('/daily');
+      const status: DailyStatus = res.data.data;
+      setDaily(status);
+      if (autoOpen && status.canClaim) {
+        // Solo se abre sola una vez por sesión del navegador
+        let prompted = false;
+        try {
+          prompted = sessionStorage.getItem('daily_prompted') === '1';
+          sessionStorage.setItem('daily_prompted', '1');
+        } catch {
+          /* sin almacenamiento: se abre igualmente */
+        }
+        if (!prompted) setShowDaily(true);
+      }
+    } catch {
+      setDaily(null);
+    }
+  };
 
   const fetchUserProfile = async () => {
     try {
@@ -91,12 +118,21 @@ export function App() {
         hasStarterChosen: res.data.hasStarterChosen,
         pityCounter: res.data.pityCounter ?? 0
       });
+      setProgressKey((k) => k + 1);
     } catch (error) {
       localStorage.removeItem('gacha_jwt_token');
       setUser(null);
       setShowAuthModal(true);
     }
   };
+
+  useEffect(() => {
+    if (user?.hasStarterChosen) fetchDaily(true);
+  }, [user?.id, user?.hasStarterChosen]);
+
+  useEffect(() => {
+    setProgressKey((k) => k + 1);
+  }, [activeTab]);
 
   useEffect(() => {
     const token = localStorage.getItem('gacha_jwt_token');
@@ -131,6 +167,8 @@ export function App() {
   const handleLogout = () => {
     localStorage.removeItem('gacha_jwt_token');
     setUser(null);
+    setDaily(null);
+    setShowDaily(false);
     setShowAuthModal(true);
   };
 
@@ -140,13 +178,23 @@ export function App() {
     <div className="min-h-screen text-slate-100 flex flex-col">
       {showAuthModal && <AuthModal onLoginSuccess={handleLoginSuccess} />}
       {user && !user.hasStarterChosen && <StarterModal onStarterSelected={handleStarterSelected} />}
+      {user && daily && showDaily && (
+        <DailyRewardModal
+          status={daily}
+          onClose={() => setShowDaily(false)}
+          onClaimed={(status) => {
+            setDaily(status);
+            fetchUserProfile();
+          }}
+        />
+      )}
 
       {/* Cabecera */}
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#060d10]/80 backdrop-blur-xl">
         <div className="px-4 md:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Logo />
-            <div className="min-w-0">
+            <div className="min-w-0 hidden min-[420px]:block">
               <h1 className="font-display text-lg md:text-xl font-bold leading-none text-white">
                 Microbe <span className="text-bio-400">Colony</span>
               </h1>
@@ -173,6 +221,19 @@ export function App() {
                 <Resource icon={Coins} value={user.coins} label="Monedas" className="text-amber-300" />
                 <Resource icon={Gem} value={user.gems} label="Gemas" className="text-cyan-300" />
               </div>
+
+              {daily && user.hasStarterChosen && (
+                <button
+                  onClick={() => setShowDaily(true)}
+                  className={`relative btn px-3 py-2 ${daily.canClaim ? 'btn-bio' : 'btn-ghost'}`}
+                  title={daily.canClaim ? 'Recompensa diaria disponible' : `Racha de ${daily.streak} día(s)`}
+                  aria-label="Recompensa diaria"
+                >
+                  <CalendarCheck className="w-4 h-4" />
+                  <span className="hidden sm:inline font-mono text-xs">{daily.streak > 0 ? `${daily.streak}d` : 'Diario'}</span>
+                  {daily.canClaim && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />}
+                </button>
+              )}
 
               {user.freePacks > 0 && (
                 <button onClick={() => setActiveTab('gacha')} className="btn btn-gold px-3 py-2 animate-glow" title="Tienes sobres gratis en la Incubadora">
@@ -244,6 +305,9 @@ export function App() {
         <main className="flex-1 min-w-0 px-4 py-6 md:p-8 pb-28 md:pb-10">
           <div className="max-w-7xl mx-auto" key={activeTab}>
             <span className="sr-only">{current.label}</span>
+            {user && user.hasStarterChosen && (
+              <OnboardingChecklist refreshKey={progressKey} onNavigate={setActiveTab} onRewardClaimed={fetchUserProfile} />
+            )}
             {user && activeTab === 'story' && <StoryWorldView onExpeditionClaimed={fetchUserProfile} />}
             {user && activeTab === 'camp' && <CampView onCampAction={fetchUserProfile} />}
             {user && activeTab === 'inventory' && (

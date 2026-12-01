@@ -47,7 +47,8 @@ export const openApiSpec = {
     { name: 'Campamento', description: 'Edificios y producción pasiva' },
     { name: 'Equipamiento', description: 'Armas, armaduras y accesorios' },
     { name: 'Chat IA', description: 'Conversación con los monstruos mediante Gemini' },
-    { name: 'Tienda' }
+    { name: 'Tienda' },
+    { name: 'Retención', description: 'Recompensa diaria con racha y misiones de primeros pasos' }
   ],
   components: {
     securitySchemes: {
@@ -77,7 +78,8 @@ export const openApiSpec = {
           foodHeals: { type: 'integer', example: 5 },
           expBoosters: { type: 'integer', example: 2 },
           freePacks: { type: 'integer', example: 0 },
-          hasStarterChosen: { type: 'boolean' }
+          hasStarterChosen: { type: 'boolean' },
+          pityCounter: { type: 'integer', description: 'Tiradas seguidas sin legendario' }
         }
       },
       Sesion: {
@@ -133,6 +135,52 @@ export const openApiSpec = {
           },
           nextBonus: { type: 'string', nullable: true, example: '+1 de daño al infectar' },
           unlocked: { type: 'array', items: { type: 'string' } }
+        }
+      },
+      Lote: {
+        type: 'object',
+        description: 'Recursos que da una recompensa',
+        properties: {
+          coins: { type: 'integer' },
+          gems: { type: 'integer' },
+          campResources: { type: 'integer' },
+          foodHeals: { type: 'integer' },
+          expBoosters: { type: 'integer' },
+          freePacks: { type: 'integer' }
+        }
+      },
+      EstadoDiario: {
+        type: 'object',
+        properties: {
+          canClaim: { type: 'boolean' },
+          streak: { type: 'integer', description: 'Racha vigente (0 si se ha perdido)' },
+          nextCycleDay: { type: 'integer', minimum: 1, maximum: 7 },
+          streakIfClaimed: { type: 'integer' },
+          nextReward: ref('Lote'),
+          rewards: { type: 'array', minItems: 7, maxItems: 7, items: ref('Lote') }
+        }
+      },
+      PrimerosPasos: {
+        type: 'object',
+        properties: {
+          steps: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string', example: 'conquer' },
+                title: { type: 'string' },
+                hint: { type: 'string' },
+                target: { type: 'string', enum: ['story', 'camp', 'inventory', 'gacha', 'shop'] },
+                done: { type: 'boolean' }
+              }
+            }
+          },
+          completed: { type: 'integer' },
+          total: { type: 'integer' },
+          allDone: { type: 'boolean' },
+          rewardGems: { type: 'integer', example: 100 },
+          rewardClaimed: { type: 'boolean' }
         }
       },
       Invocacion: {
@@ -495,6 +543,65 @@ export const openApiSpec = {
         parameters: [pathId('unitId', 'Monstruo del inventario')],
         requestBody: body({ type: 'object', required: ['message'], properties: { message: { type: 'string', minLength: 1, maxLength: 500 } } }),
         responses: { 200: ok('Respuesta del monstruo'), ...businessError, ...authErrors, ...rateLimited }
+      }
+    },
+    '/daily': {
+      get: {
+        tags: ['Retención'],
+        summary: 'Estado de la recompensa diaria y calendario del ciclo de 7 días',
+        description: 'Los días se cuentan en la hora de España (Europe/Madrid). Saltarse un día reinicia la racha.',
+        security: secured,
+        responses: { 200: ok('Estado', envelope(ref('EstadoDiario'))), ...authErrors }
+      }
+    },
+    '/daily/claim': {
+      post: {
+        tags: ['Retención'],
+        summary: 'Cobra la recompensa del día',
+        security: secured,
+        responses: {
+          200: ok(
+            'Recompensa cobrada',
+            envelope(
+              {
+                type: 'object',
+                properties: {
+                  claimedDay: { type: 'integer' },
+                  streak: { type: 'integer' },
+                  reward: ref('Lote'),
+                  user: ref('Lote'),
+                  status: ref('EstadoDiario')
+                }
+              },
+              true
+            )
+          ),
+          400: err('Ya se ha cobrado hoy'),
+          ...authErrors
+        }
+      }
+    },
+    '/onboarding': {
+      get: {
+        tags: ['Retención'],
+        summary: 'Misiones de primeros pasos, calculadas a partir del progreso real del jugador',
+        security: secured,
+        responses: { 200: ok('Progreso', envelope(ref('PrimerosPasos'))), ...authErrors }
+      }
+    },
+    '/onboarding/claim': {
+      post: {
+        tags: ['Retención'],
+        summary: 'Cobra el premio por completar todos los primeros pasos (una sola vez)',
+        security: secured,
+        responses: {
+          200: ok(
+            'Premio cobrado',
+            envelope({ type: 'object', properties: { rewardGems: { type: 'integer' }, user: ref('Lote'), status: ref('PrimerosPasos') } }, true)
+          ),
+          400: err('Faltan pasos por completar o ya se cobró'),
+          ...authErrors
+        }
       }
     },
     '/shop/buy': {

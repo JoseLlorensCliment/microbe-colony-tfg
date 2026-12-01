@@ -105,6 +105,11 @@ Círculo de efectividad biológica con multiplicador de daño x1.5 / x0.7:
 - Con ★5 los duplicados se convierten en **10 gemas**, así ninguna tirada se desperdicia.
 - La lógica es pura (`services/ascension.ts`) y la operación usa actualizaciones condicionales para que dos peticiones simultáneas no gasten dos veces los mismos fragmentos.
 
+### 9. Recompensa diaria y primeros pasos
+- **Recompensa diaria con racha**: ciclo de 7 días (monedas → curación → gemas → materiales → potenciador → gemas → **sobre gratis**). Saltarse un día reinicia la racha. Los días se cuentan en la hora de España (`Europe/Madrid`) para que el cambio de día coincida con la medianoche del jugador. Se abre sola al entrar si hay recompensa pendiente.
+- **Primeros pasos**: seis misiones de introducción (infectar una provincia, abrir un sobre, mejorar un edificio, equipar un objeto, hablar con un monstruo…) que **se deducen del estado real del jugador**, sin registrar eventos. Cada paso lleva a su sección y completarlos todos da **100 gemas** una sola vez.
+- Lógica pura en `services/dailyReward.ts` y `services/onboarding.ts`; los cobros usan actualizaciones condicionales para no pagarse dos veces.
+
 ---
 
 ## 🔒 Seguridad del backend

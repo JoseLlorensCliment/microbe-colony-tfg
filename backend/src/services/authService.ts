@@ -14,6 +14,7 @@ const USER_SELECT_FIELDS = {
   expBoosters: true,
   freePacks: true,
   hasStarterChosen: true,
+  pityCounter: true,
   createdAt: true
 };
 
@@ -62,7 +63,8 @@ export class AuthService {
         foodHeals: user.foodHeals,
         expBoosters: user.expBoosters,
         freePacks: user.freePacks,
-        hasStarterChosen: user.hasStarterChosen
+        hasStarterChosen: user.hasStarterChosen,
+        pityCounter: user.pityCounter
       },
       token
     };

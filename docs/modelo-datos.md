@@ -37,6 +37,9 @@ erDiagram
     int freePacks "free_packs"
     boolean hasStarterChosen "has_starter_chosen"
     int pityCounter "pity_counter"
+    datetime lastDailyClaimAt "last_daily_claim_at"
+    int dailyStreak "daily_streak"
+    boolean onboardingRewardClaimed "onboarding_reward_claimed"
     datetime createdAt "created_at"
     datetime updatedAt "updated_at"
   }
@@ -199,7 +202,7 @@ erDiagram
 
 | Modelo | Tabla | Columnas |
 |--------|-------|----------|
-| `User` | `users` | 13 |
+| `User` | `users` | 16 |
 | `CharacterCatalog` | `characters_catalog` | 12 |
 | `UserInventory` | `user_inventory` | 13 |
 | `World` | `worlds` | 7 |

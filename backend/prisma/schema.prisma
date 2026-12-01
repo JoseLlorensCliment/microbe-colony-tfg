@@ -46,6 +46,9 @@ model User {
   freePacks        Int                @default(0) @map("free_packs") // Sobres gratis ganados en mundos
   hasStarterChosen Boolean            @default(false) @map("has_starter_chosen")
   pityCounter      Int                @default(0) @map("pity_counter") // Tiradas sin Legendario
+  lastDailyClaimAt DateTime?          @map("last_daily_claim_at") // Última recompensa diaria cobrada
+  dailyStreak      Int                @default(0) @map("daily_streak") // Días seguidos cobrando la recompensa
+  onboardingRewardClaimed Boolean     @default(false) @map("onboarding_reward_claimed") // Premio de "Primeros pasos" cobrado
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
 

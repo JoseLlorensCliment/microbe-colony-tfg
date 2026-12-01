@@ -10,6 +10,7 @@ import { CampController } from '../controllers/campController';
 import { ItemController } from '../controllers/itemController';
 import { ChatController } from '../controllers/chatController';
 import { TacticalBattleController } from '../controllers/tacticalBattleController';
+import { RetentionController } from '../controllers/retentionController';
 import { authenticateJWT } from '../middlewares/authMiddleware';
 
 const router = Router();
@@ -61,6 +62,12 @@ router.post('/items/unequip', authenticateJWT, ItemController.unequip);
 // Chat con IA (Gemini) para los Monstruos
 router.get('/chat/:unitId', authenticateJWT, ChatController.getHistory);
 router.post('/chat/:unitId/send', authenticateJWT, ChatController.sendMessage);
+
+// Retención: recompensa diaria con racha y misiones de primeros pasos
+router.get('/daily', authenticateJWT, RetentionController.getDaily);
+router.post('/daily/claim', authenticateJWT, RetentionController.claimDaily);
+router.get('/onboarding', authenticateJWT, RetentionController.getOnboarding);
+router.post('/onboarding/claim', authenticateJWT, RetentionController.claimOnboarding);
 
 // Tienda del Campamento tradicional
 router.post('/shop/buy', authenticateJWT, ShopController.buy);
