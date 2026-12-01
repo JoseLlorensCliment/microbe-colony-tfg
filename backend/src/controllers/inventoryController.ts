@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { InventoryService } from '../services/inventoryService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class InventoryController {
   static async getInventory(req: AuthenticatedRequest, res: Response) {
@@ -32,7 +33,7 @@ export class InventoryController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al mejorar unidad' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al mejorar unidad') });
     }
   }
 
@@ -51,7 +52,7 @@ export class InventoryController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al curar monstruo' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al curar monstruo') });
     }
   }
 
@@ -70,7 +71,7 @@ export class InventoryController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al aplicar potenciador de experiencia' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al aplicar potenciador de experiencia') });
     }
   }
 }

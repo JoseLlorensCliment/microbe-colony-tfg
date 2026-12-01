@@ -13,7 +13,7 @@ Este proyecto implementa la arquitectura y código base para una aplicación web
 - **Base de Datos**: PostgreSQL con **Prisma ORM**.
 - **Generación Procedural**: Motor vectorial SVG determinista por semillas para renderizado de avatares (estilo *headdds*).
 - **Inteligencia Artificial**: Integración con **Gemini API** para conversación interactiva con la personalidad de cada patógeno.
-- **Seguridad**: Autenticación JWT + Hasheado Bcrypt de contraseñas.
+- **Seguridad**: Autenticación JWT + Hasheado Bcrypt de contraseñas, cabeceras `helmet`, limitación de peticiones y validación de entrada con `zod` (ver [Seguridad del backend](#-seguridad-del-backend)).
 - **Transaccionalidad**: Prisma Interactive Transactions (`$transaction`) para consistencia ACID.
 - **Despliegue**: Orquestación en contenedores Docker y Docker Compose (`db`, `backend`, `frontend`).
 
@@ -80,6 +80,22 @@ Círculo de efectividad biológica con multiplicador de daño x1.5 / x0.7:
 
 ---
 
+## 🔒 Seguridad del backend
+
+| Medida | Detalle |
+|--------|---------|
+| Autenticación | JWT firmado con `JWT_SECRET` (obligatorio en producción, nunca en el repositorio) y contraseñas con bcrypt. |
+| Cabeceras HTTP | `helmet` en la API (`nosniff`, `frameguard`, HSTS, sin `X-Powered-By`) y cabeceras equivalentes en nginx para la SPA. |
+| CORS | Cerrado por defecto: el frontend usa el mismo origen (proxy de Vite / nginx). Orígenes externos solo vía `CORS_ORIGINS`. |
+| Limitación de peticiones | 300 peticiones/min por IP en la API, 10 logins **fallidos** cada 15 min, 20 registros/hora y 20 mensajes/min al chat con IA (cada uno consume la API de Gemini). Responde `429` con cabeceras `RateLimit` estándar. |
+| IP real tras el proxy | nginx sobrescribe `X-Forwarded-For` y el backend confía solo en ese salto (`TRUST_PROXY=1`), así que el cliente no puede falsear su IP. El puerto 4000 solo se publica en `127.0.0.1`. |
+| Validación de entrada | `zod` en registro/login (formato de usuario, longitudes compatibles con bcrypt), mensajes del chat de 500 caracteres como máximo y cuerpos JSON de 100 kB como máximo. |
+| Errores | Las reglas de negocio devuelven su mensaje, pero los errores internos (Prisma, base de datos) se registran en el servidor y el cliente recibe un mensaje genérico. Las rutas inexistentes y el JSON mal formado responden en JSON (`404`/`400`). |
+
+Las pruebas de `backend/test/integration/security.test.ts` verifican cada una de estas medidas.
+
+---
+
 ## 🚀 Despliegue y Ejecución
 
 ### Opción A: Despliegue Completo con Docker Compose (Recomendado)
@@ -137,7 +153,7 @@ Docker y el CI aplican las migraciones con `prisma migrate deploy`. Además, el 
 | Tipo | Comando (en `backend/`) | Qué cubre |
 |------|------|-----------|
 | Unitarias | `npm test` | Motor de combate Contagio, curva de EXP y recompensas, RNG del gacha (soft/hard pity), fórmulas del campamento y middleware JWT. No necesitan base de datos. |
-| Integración | `npm run test:integration` | API REST real contra PostgreSQL: registro/login, rutas protegidas, selección de starter e invocaciones. Requieren `DATABASE_URL` con el seed cargado y solo borran los usuarios que crean. |
+| Integración | `npm run test:integration` | API REST real contra PostgreSQL: registro/login, rutas protegidas, selección de starter, invocaciones y medidas de seguridad (cabeceras, CORS, límites, validación y errores). Requieren `DATABASE_URL` con el seed cargado y solo borran los usuarios que crean. |
 | Tipos | `npm run typecheck` | Compilación estricta de `src/` y `test/`. |
 
 El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada push y pull request:

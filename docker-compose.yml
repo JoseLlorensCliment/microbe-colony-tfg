@@ -28,13 +28,18 @@ services:
     container_name: gacha_backend_api
     restart: always
     ports:
-      - "4000:4000"
+      # Solo accesible desde esta máquina: desde fuera se entra por nginx (puerto 80)
+      - "127.0.0.1:4000:4000"
     environment:
       PORT: 4000
       DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-gacha_db}?schema=public"
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el fichero .env (ver .env.example)}
       # Opcional: sin clave, el chat responde con frases predefinidas
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # nginx (servicio frontend) es el único proxy delante del backend
+      TRUST_PROXY: 1
+      # Orígenes externos autorizados por CORS (vacío: solo el propio frontend)
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     depends_on:
       db:
         condition: service_healthy

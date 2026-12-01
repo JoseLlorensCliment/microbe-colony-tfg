@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { StarterService } from '../services/starterService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class StarterController {
   static async getOptions(req: Request, res: Response) {
@@ -7,7 +8,7 @@ export class StarterController {
       const options = await StarterService.getStarterOptions();
       return res.json(options);
     } catch (error: any) {
-      return res.status(500).json({ error: error.message || 'Error al obtener opciones de starter' });
+      return res.status(500).json({ error: publicErrorMessage(error, 'Error al obtener opciones de starter') });
     }
   }
 
@@ -23,7 +24,7 @@ export class StarterController {
       const result = await StarterService.selectStarter(userId, characterId);
       return res.json(result);
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al seleccionar starter' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al seleccionar starter') });
     }
   }
 }

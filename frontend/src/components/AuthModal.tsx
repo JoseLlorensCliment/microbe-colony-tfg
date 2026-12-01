@@ -82,6 +82,7 @@ export function AuthModal({ onLoginSuccess }: AuthModalProps) {
                 type="text"
                 required
                 autoComplete="username"
+                maxLength={32}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Ej. ComandanteTFG"
@@ -94,6 +95,7 @@ export function AuthModal({ onLoginSuccess }: AuthModalProps) {
                 type="password"
                 required
                 minLength={6}
+                maxLength={72}
                 autoComplete={isRegistering ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

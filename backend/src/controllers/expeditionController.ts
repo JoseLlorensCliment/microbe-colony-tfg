@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { ExpeditionService } from '../services/expeditionService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class ExpeditionController {
   static async start(req: AuthenticatedRequest, res: Response) {
@@ -27,7 +28,7 @@ export class ExpeditionController {
         data: expedition
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al iniciar expedición' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al iniciar expedición') });
     }
   }
 
@@ -46,7 +47,7 @@ export class ExpeditionController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al reclamar recompensa' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al reclamar recompensa') });
     }
   }
 

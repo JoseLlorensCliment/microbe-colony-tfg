@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { StoryService } from '../services/storyService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class StoryController {
   static async getUserWorlds(req: AuthenticatedRequest, res: Response) {
@@ -11,7 +12,7 @@ export class StoryController {
       const worlds = await StoryService.getUserWorlds(userId);
       return res.status(200).json({ data: worlds });
     } catch (error: any) {
-      return res.status(500).json({ error: error.message || 'Error al obtener mundos' });
+      return res.status(500).json({ error: publicErrorMessage(error, 'Error al obtener mundos') });
     }
   }
 }

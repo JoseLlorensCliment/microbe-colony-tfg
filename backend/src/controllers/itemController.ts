@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { ItemService } from '../services/itemService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class ItemController {
   static async getCatalog(req: AuthenticatedRequest, res: Response) {
@@ -8,7 +9,7 @@ export class ItemController {
       const items = await ItemService.getCatalog();
       return res.status(200).json({ data: items });
     } catch (error: any) {
-      return res.status(500).json({ error: error.message || 'Error al obtener catálogo de objetos' });
+      return res.status(500).json({ error: publicErrorMessage(error, 'Error al obtener catálogo de objetos') });
     }
   }
 
@@ -20,7 +21,7 @@ export class ItemController {
       const items = await ItemService.getUserItems(userId);
       return res.status(200).json({ data: items });
     } catch (error: any) {
-      return res.status(500).json({ error: error.message || 'Error al obtener inventario de objetos' });
+      return res.status(500).json({ error: publicErrorMessage(error, 'Error al obtener inventario de objetos') });
     }
   }
 
@@ -36,7 +37,7 @@ export class ItemController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al comprar objeto' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al comprar objeto') });
     }
   }
 
@@ -54,7 +55,7 @@ export class ItemController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al equipar objeto' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al equipar objeto') });
     }
   }
 
@@ -72,7 +73,7 @@ export class ItemController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al desequipar objeto' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al desequipar objeto') });
     }
   }
 }

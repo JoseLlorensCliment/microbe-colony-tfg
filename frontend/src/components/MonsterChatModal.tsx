@@ -182,6 +182,7 @@ export const MonsterChatModal: React.FC<MonsterChatModalProps> = ({ isOpen, onCl
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             disabled={sending}
+            maxLength={500}
             placeholder={`Escribe a ${unit.name}…`}
             className="lab-input"
           />

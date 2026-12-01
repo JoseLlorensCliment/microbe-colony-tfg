@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { GachaService } from '../services/gachaService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class GachaController {
   static async summon(req: AuthenticatedRequest, res: Response) {
@@ -18,7 +19,7 @@ export class GachaController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error en la invocación' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error en la invocación') });
     }
   }
 }

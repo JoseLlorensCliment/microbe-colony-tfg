@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { CampService } from '../services/campService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class CampController {
   static async getOverview(req: AuthenticatedRequest, res: Response) {
@@ -11,7 +12,7 @@ export class CampController {
       const overview = await CampService.getCampOverview(userId);
       return res.status(200).json({ data: overview });
     } catch (error: any) {
-      return res.status(500).json({ error: error.message || 'Error al obtener campamento' });
+      return res.status(500).json({ error: publicErrorMessage(error, 'Error al obtener campamento') });
     }
   }
 
@@ -29,7 +30,7 @@ export class CampController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al mejorar edificio' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al mejorar edificio') });
     }
   }
 
@@ -47,7 +48,7 @@ export class CampController {
         data: result
       });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al recolectar producción' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al recolectar producción') });
     }
   }
 }

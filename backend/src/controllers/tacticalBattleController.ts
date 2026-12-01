@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { TacticalBattleService } from '../services/tacticalBattleService';
+import { publicErrorMessage } from '../lib/errors';
 
 export class TacticalBattleController {
   static async start(req: AuthenticatedRequest, res: Response) {
@@ -11,7 +12,7 @@ export class TacticalBattleController {
       const battle = await TacticalBattleService.start(userId, missionId, unitIds);
       return res.status(201).json({ data: battle });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Error al iniciar el combate' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Error al iniciar el combate') });
     }
   }
 
@@ -34,7 +35,7 @@ export class TacticalBattleController {
       const battle = await TacticalBattleService.act(userId, battleId, req.body || {});
       return res.status(200).json({ data: battle });
     } catch (error: any) {
-      return res.status(400).json({ error: error.message || 'Acción no válida' });
+      return res.status(400).json({ error: publicErrorMessage(error, 'Acción no válida') });
     }
   }
 }
